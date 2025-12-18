@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es-MX" xml:lang="es-MX"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.25">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="keywords" content="Aprendizaje No Supervisado, PCA, ICA, K-Medias, Mezcla de Gaussianas, Riesgo Crediticio">
+
+<title>Estadística Computacional</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7b89279ff1a6dce999919e0e67d4d9ec.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-e3e0ee38637119c977c78a96fb252669.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No se han encontrado resultados",
+    "search-matching-documents-text": "documentos encontrados",
+    "search-copy-link-title": "Copiar el enlace en la búsqueda",
+    "search-hide-matches-text": "Ocultar resultados adicionales",
+    "search-more-match-text": "resultado adicional en este documento",
+    "search-more-matches-text": "resultados adicionales en este documento",
+    "search-clear-button-title": "Borrar",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancelar",
+    "search-submit-button-title": "Enviar",
+    "search-label": "Buscar"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="./index.html" class="navbar-brand navbar-brand-logo">
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Buscar"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Navegación de palanca" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Inicio</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./proyecto1.html"> 
+<span class="menu-text">Proyecto 1</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./proyecto2.html" aria-current="page"> 
+<span class="menu-text">Proyecto 2</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">En esta página</h2>
+   
+  <ul>
+  <li><a href="#introducción" id="toc-introducción" class="nav-link active" data-scroll-target="#introducción">Introducción</a></li>
+  <li><a href="#motivación-y-contexto" id="toc-motivación-y-contexto" class="nav-link" data-scroll-target="#motivación-y-contexto">Motivación y Contexto</a></li>
+  <li><a href="#marco-teórico" id="toc-marco-teórico" class="nav-link" data-scroll-target="#marco-teórico">Marco Teórico</a>
+  <ul class="collapse">
+  <li><a href="#aprendizaje-no-supervisado" id="toc-aprendizaje-no-supervisado" class="nav-link" data-scroll-target="#aprendizaje-no-supervisado">Aprendizaje no supervisado</a>
+  <ul class="collapse">
+  <li><a href="#análisis-de-componentes-principales-pca" id="toc-análisis-de-componentes-principales-pca" class="nav-link" data-scroll-target="#análisis-de-componentes-principales-pca">Análisis de componentes principales (PCA)</a></li>
+  <li><a href="#análisis-de-componentes-independientes-ica" id="toc-análisis-de-componentes-independientes-ica" class="nav-link" data-scroll-target="#análisis-de-componentes-independientes-ica">Análisis de componentes independientes (ICA)</a></li>
+  <li><a href="#k---medias" id="toc-k---medias" class="nav-link" data-scroll-target="#k---medias">K - medias</a></li>
+  <li><a href="#mezclas-gaussianas" id="toc-mezclas-gaussianas" class="nav-link" data-scroll-target="#mezclas-gaussianas">Mezclas gaussianas</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#análisis-experimental" id="toc-análisis-experimental" class="nav-link" data-scroll-target="#análisis-experimental">Análisis Experimental</a>
+  <ul class="collapse">
+  <li><a href="#metodología-de-evaluación" id="toc-metodología-de-evaluación" class="nav-link" data-scroll-target="#metodología-de-evaluación">Metodología de Evaluación</a>
+  <ul class="collapse">
+  <li><a href="#métricas-de-evaluación" id="toc-métricas-de-evaluación" class="nav-link" data-scroll-target="#métricas-de-evaluación">Métricas de Evaluación</a></li>
+  <li><a href="#protocolo-de-validación" id="toc-protocolo-de-validación" class="nav-link" data-scroll-target="#protocolo-de-validación">Protocolo de Validación</a></li>
+  </ul></li>
+  <li><a href="#experimentos-con-datos-sintéticos" id="toc-experimentos-con-datos-sintéticos" class="nav-link" data-scroll-target="#experimentos-con-datos-sintéticos">Experimentos con Datos Sintéticos</a>
+  <ul class="collapse">
+  <li><a href="#funciones-de-evaluación" id="toc-funciones-de-evaluación" class="nav-link" data-scroll-target="#funciones-de-evaluación">Funciones de Evaluación</a></li>
+  <li><a href="#experimentación-con-datos-sintéticos-métodos-de-clustering" id="toc-experimentación-con-datos-sintéticos-métodos-de-clustering" class="nav-link" data-scroll-target="#experimentación-con-datos-sintéticos-métodos-de-clustering">Experimentación con Datos Sintéticos: Métodos de Clustering</a></li>
+  <li><a href="#resultados-con-datos-sintéticos-métodos-de-clustering" id="toc-resultados-con-datos-sintéticos-métodos-de-clustering" class="nav-link" data-scroll-target="#resultados-con-datos-sintéticos-métodos-de-clustering">Resultados con Datos Sintéticos: Métodos de Clustering</a></li>
+  <li><a href="#visualización-de-agrupamientos-en-datos-sintéticos" id="toc-visualización-de-agrupamientos-en-datos-sintéticos" class="nav-link" data-scroll-target="#visualización-de-agrupamientos-en-datos-sintéticos">Visualización de Agrupamientos en Datos Sintéticos</a></li>
+  <li><a href="#estadísticas-descriptivas-detalladas" id="toc-estadísticas-descriptivas-detalladas" class="nav-link" data-scroll-target="#estadísticas-descriptivas-detalladas">Estadísticas Descriptivas Detalladas</a></li>
+  <li><a href="#análisis-de-pca-en-datos-sintéticos" id="toc-análisis-de-pca-en-datos-sintéticos" class="nav-link" data-scroll-target="#análisis-de-pca-en-datos-sintéticos">Análisis de PCA en Datos Sintéticos</a></li>
+  <li><a href="#análisis-de-ica-en-datos-sintéticos" id="toc-análisis-de-ica-en-datos-sintéticos" class="nav-link" data-scroll-target="#análisis-de-ica-en-datos-sintéticos">Análisis de ICA en Datos Sintéticos</a></li>
+  <li><a href="#comparación-pca-vs-ica" id="toc-comparación-pca-vs-ica" class="nav-link" data-scroll-target="#comparación-pca-vs-ica">Comparación PCA vs ICA</a></li>
+  </ul></li>
+  <li><a href="#experimentos-con-datos-reales" id="toc-experimentos-con-datos-reales" class="nav-link" data-scroll-target="#experimentos-con-datos-reales">Experimentos con Datos Reales</a>
+  <ul class="collapse">
+  <li><a href="#análisis-de-componentes-principales-pca-1" id="toc-análisis-de-componentes-principales-pca-1" class="nav-link" data-scroll-target="#análisis-de-componentes-principales-pca-1">Análisis de Componentes Principales (PCA)</a></li>
+  <li><a href="#análisis-de-componentes-independientes-ica-1" id="toc-análisis-de-componentes-independientes-ica-1" class="nav-link" data-scroll-target="#análisis-de-componentes-independientes-ica-1">Análisis de Componentes Independientes (ICA)</a></li>
+  <li><a href="#método-del-codo-para-datos-reales" id="toc-método-del-codo-para-datos-reales" class="nav-link" data-scroll-target="#método-del-codo-para-datos-reales">Método del Codo para Datos Reales</a></li>
+  <li><a href="#aplicación-de-métodos-no-supervisados-a-datos-reales" id="toc-aplicación-de-métodos-no-supervisados-a-datos-reales" class="nav-link" data-scroll-target="#aplicación-de-métodos-no-supervisados-a-datos-reales">Aplicación de Métodos No Supervisados a Datos Reales</a></li>
+  <li><a href="#resultados-con-datos-reales" id="toc-resultados-con-datos-reales" class="nav-link" data-scroll-target="#resultados-con-datos-reales">Resultados con Datos Reales</a></li>
+  <li><a href="#matrices-de-confusión" id="toc-matrices-de-confusión" class="nav-link" data-scroll-target="#matrices-de-confusión">Matrices de Confusión</a></li>
+  <li><a href="#análisis-de-densidad-para-mezcla-de-gaussianas" id="toc-análisis-de-densidad-para-mezcla-de-gaussianas" class="nav-link" data-scroll-target="#análisis-de-densidad-para-mezcla-de-gaussianas">Análisis de Densidad para Mezcla de Gaussianas</a></li>
+  <li><a href="#visualización-de-clusters-en-espacio-pca" id="toc-visualización-de-clusters-en-espacio-pca" class="nav-link" data-scroll-target="#visualización-de-clusters-en-espacio-pca">Visualización de Clusters en Espacio PCA</a></li>
+  <li><a href="#comparación-de-desempeño-por-método" id="toc-comparación-de-desempeño-por-método" class="nav-link" data-scroll-target="#comparación-de-desempeño-por-método">Comparación de Desempeño por Método</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#conclusiones" id="toc-conclusiones" class="nav-link" data-scroll-target="#conclusiones">Conclusiones</a>
+  <ul class="collapse">
+  <li><a href="#datos-sintéticos" id="toc-datos-sintéticos" class="nav-link" data-scroll-target="#datos-sintéticos">Datos Sintéticos</a>
+  <ul class="collapse">
+  <li><a href="#configuraciones-simples-en-círculos-y-lunas" id="toc-configuraciones-simples-en-círculos-y-lunas" class="nav-link" data-scroll-target="#configuraciones-simples-en-círculos-y-lunas">Configuraciones Simples en Círculos y Lunas</a></li>
+  <li><a href="#configuraciones-en-cuadrículas-y-espirales" id="toc-configuraciones-en-cuadrículas-y-espirales" class="nav-link" data-scroll-target="#configuraciones-en-cuadrículas-y-espirales">Configuraciones en Cuadrículas y Espirales</a></li>
+  </ul></li>
+  <li><a href="#datos-reales-lendingclub" id="toc-datos-reales-lendingclub" class="nav-link" data-scroll-target="#datos-reales-lendingclub">Datos Reales (LendingClub)</a>
+  <ul class="collapse">
+  <li><a href="#desempeño-general" id="toc-desempeño-general" class="nav-link" data-scroll-target="#desempeño-general">Desempeño General</a></li>
+  <li><a href="#análisis-de-componentes-principales" id="toc-análisis-de-componentes-principales" class="nav-link" data-scroll-target="#análisis-de-componentes-principales">Análisis de Componentes Principales</a></li>
+  <li><a href="#análisis-de-componentes-independientes" id="toc-análisis-de-componentes-independientes" class="nav-link" data-scroll-target="#análisis-de-componentes-independientes">Análisis de Componentes Independientes</a></li>
+  <li><a href="#matrices-de-confusión-1" id="toc-matrices-de-confusión-1" class="nav-link" data-scroll-target="#matrices-de-confusión-1">Matrices de Confusión</a></li>
+  <li><a href="#método-del-codo" id="toc-método-del-codo" class="nav-link" data-scroll-target="#método-del-codo">Método del Codo</a></li>
+  <li><a href="#interpretación-financiera" id="toc-interpretación-financiera" class="nav-link" data-scroll-target="#interpretación-financiera">Interpretación Financiera</a></li>
+  </ul></li>
+  <li><a href="#comparación-supervisado-vs-no-supervisado" id="toc-comparación-supervisado-vs-no-supervisado" class="nav-link" data-scroll-target="#comparación-supervisado-vs-no-supervisado">Comparación: Supervisado vs No Supervisado</a></li>
+  <li><a href="#limitaciones-del-estudio" id="toc-limitaciones-del-estudio" class="nav-link" data-scroll-target="#limitaciones-del-estudio">Limitaciones del Estudio</a></li>
+  </ul></li>
+  <li><a href="#referencias" id="toc-referencias" class="nav-link" data-scroll-target="#referencias">Referencias</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Estadística Computacional</h1>
+<p class="subtitle lead">Proyecto 2: Análisis e implementación de modelos de aprendizaje estadístico no supervisados aplicados al análisis de riesgo crediticio</p>
+</div>
+
+
+<div class="quarto-title-meta-author">
+  <div class="quarto-title-meta-heading">Autores/as</div>
+  <div class="quarto-title-meta-heading">Afiliación</div>
+  
+    <div class="quarto-title-meta-contents">
+    <p class="author">Angel Contreras Espinosa <a href="mailto:zS23022169@estudiantes.uv.mx" class="quarto-title-author-email"><i class="bi bi-envelope"></i></a> </p>
+  </div>
+  <div class="quarto-title-meta-contents">
+        <p class="affiliation">
+            Universidad Veracruzana
+          </p>
+      </div>
+    <div class="quarto-title-meta-contents">
+    <p class="author">Saúl Sandoval Pérez <a href="mailto:zS23014559@estudiantes.uv.mx" class="quarto-title-author-email"><i class="bi bi-envelope"></i></a> </p>
+  </div>
+  <div class="quarto-title-meta-contents">
+        <p class="affiliation">
+            Universidad Veracruzana
+          </p>
+      </div>
+  </div>
+
+<div class="quarto-title-meta">
+
+      
+  
+    
+  </div>
+  
+<div>
+  <div class="abstract">
+    <div class="block-title">Resumen</div>
+    <p>Este estudio constituye la contraparte no supervisada del análisis de clasificadores supervisados. Se exploran cuatro técnicas fundamentales de aprendizaje no supervisado: Análisis de Componentes Principales (PCA), Análisis de Componentes Independientes (ICA), Agrupamiento K-Medias y Modelos de Mezcla de Gaussianas (GMM). La primera sección experimental utiliza datos sintéticos con las mismas configuraciones geométricas del estudio supervisado (círculos concéntricos, cuadrícula, espirales y lunas) para evaluar la capacidad de cada método de descubrir estructuras latentes sin etiquetas. La segunda sección aplica estos métodos al conjunto de datos de <em>LendingClub</em>, buscando patrones naturales en el comportamiento crediticio y comparando los agrupamientos descubiertos con las etiquetas reales de incumplimiento. Se evalúa el desempeño mediante el porcentaje de acierto en clasificación y análisis de variabilidad explicada, siguiendo 100 iteraciones con diferentes inicializaciones aleatorias.</p>
+  </div>
+</div>
+
+<div>
+  <div class="keywords">
+    <div class="block-title">Palabras clave</div>
+    <p>Aprendizaje No Supervisado, PCA, ICA, K-Medias, Mezcla de Gaussianas, Riesgo Crediticio</p>
+  </div>
+</div>
+
+</header>
+
+
+<section id="introducción" class="level1">
+<h1>Introducción</h1>
+<p>El aprendizaje estadístico no supervisado representa un paradigma complementario al aprendizaje supervisado, donde el objetivo no es predecir etiquetas conocidas, sino descubrir estructuras, patrones y relaciones ocultas en los datos. Mientras que los métodos supervisados requieren datos etiquetados para entrenar modelos predictivos, los métodos no supervisados operan sobre datos sin etiquetar, buscando organizar la información de manera significativa.</p>
+<p>Este proyecto presenta un análisis de cuatro técnicas fundamentales de aprendizaje no supervisado:</p>
+<ol type="1">
+<li><strong>Análisis de Componentes Principales (PCA)</strong>: Método de reducción de dimensionalidad que encuentra direcciones de máxima varianza</li>
+<li><strong>Análisis de Componentes Independientes (ICA)</strong>: Técnica que separa los datos en componentes estadísticamente independientes</li>
+<li><strong>Agrupamiento K-Medias</strong>: Algoritmo de clustering que particiona datos en k grupos según similitud</li>
+<li><strong>Modelos de Mezcla de Gaussianas (GMM)</strong>: Método probabilístico que modela datos como combinación de distribuciones gaussianas</li>
+</ol>
+</section>
+<section id="motivación-y-contexto" class="level1">
+<h1>Motivación y Contexto</h1>
+<p>Este proyecto es complementario y dual al estudio de clasificadores supervisados previamente realizado. Mientras que el análisis supervisado se enfocó en predecir el incumplimiento de pago usando etiquetas conocidas, este estudio explora:</p>
+<ul>
+<li><strong>Existencia de agrupamientos naturales en los datos crediticios</strong></li>
+<li><strong>Determinación de características relevantes que aporten información y reduzcan la redundancia</strong></li>
+<li><strong>Desempeño de los clasificadores ante patrones con estructuras complejas</strong></li>
+</ul>
+<p>El uso de las mismas configuraciones de datos sintéticos permite una comparación directa entre las capacidades de métodos supervisados y no supervisados para capturar estructuras geométricas complejas.</p>
+</section>
+<section id="marco-teórico" class="level1">
+<h1>Marco Teórico</h1>
+<section id="aprendizaje-no-supervisado" class="level2">
+<h2 class="anchored" data-anchor-id="aprendizaje-no-supervisado">Aprendizaje no supervisado</h2>
+<p>En el aprendizaje no supervisado se analizan datos sin etiquetas o sin respuestas conocidas. Su objetivo principal es explorar la estructura en los datos de entrada para extraer información. Los modelos más usuales suelen distinguirse entre el clustering, el cual agrupa datos de acuerdo a las similitudes entre ellos, y la reducción de dimensionalidad que disminuye el número de variables conservando la mayor información.</p>
+<section id="análisis-de-componentes-principales-pca" class="level3">
+<h3 class="anchored" data-anchor-id="análisis-de-componentes-principales-pca">Análisis de componentes principales (PCA)</h3>
+<p>Éste método de aprendizaje no supervisado toma un conjunto de observaciones con muchas características, <span class="math inline">\(X^i = (X_1^i, \ldots, X_p^i)\)</span>, y trata de construir nuevas variables que resuman la información de los datos observados. De modo que en pocas dimensiones se conserve la mayor parte de la información relevante. Estas nuevas variables son llamadas componentes principales.</p>
+<p>Se tienen <span class="math inline">\(n\)</span> observaciones <span class="math display">\[
+X^i = (X_1^i, \ldots, X_p^i) \qquad i = 1,2,\ldots,n
+\]</span> con media 0 <span class="math display">\[
+\bar{X}_j = \frac{1}{n} \sum_{i=1}^n X_j^i = 0 \qquad \forall j = 1,\ldots,p
+\]</span></p>
+<p>Una componente principal es una nueva variable definida como una combinación lineal normalizada de las variables originales. La primera componente principal de la observación <span class="math inline">\(i\)</span> es de la forma <span class="math display">\[
+Z_1^i
+= \Phi_{11} X_1^i + \Phi_{21} X_2^i + \cdots + \Phi_{p1} X_p^i
+= \sum_{j=1}^p \Phi_{j1} X_j^i
+\]</span> donde los coeficientes satisfacen <span class="math display">\[
+\sum_{j=1}^p (\Phi_{j1})^2 = 1
+\]</span></p>
+<p>Debido a la media 0, se tiene que la varianza muestral de <span class="math inline">\(Z_1^i\)</span> es <span class="math display">\[
+Var(Z_1)
+= \frac{1}{n} \sum_{i=1}^n (Z_1^i)^2
+= \frac{1}{n} \sum_{i=1}^n
+\left( \sum_{j=1}^p \Phi_{j1} X_j^i \right)^2
+\]</span></p>
+<p>Una varianza grande indica que la componente distingue bien entre las observaciones. La primera componente es la dirección sobre la cual los datos se “extienden” más. Se busca entonces una varianza máxima. Así, se define la primera componente al resolver el siguiente problema de optimización <span class="math display">\[
+\begin{aligned}
+Max \quad &amp;
+\frac{1}{n} \sum_{i=1}^n
+\left( \sum_{j=1}^p \Phi_{j1} X_j^i \right)^2 \\
+s.a \quad &amp;
+\sum_{j=1}^p (\Phi_{j1})^2 = 1
+\end{aligned}
+\]</span></p>
+<p>Una vez que se ha encontrado la primera componente, se busca una segunda componente principal que sea una combinación lineal normalizada, maximice la varianza y no repita la información ya capturada por la primera; esto se logra con la condición de ortogonalidad entre los coeficientes de las componentes. Se puede obtener entonces mediante <span class="math display">\[
+\begin{aligned}
+Max \quad &amp;
+\frac{1}{n} \sum_{i=1}^n
+\left( \sum_{j=1}^p \Phi_{j2} X_j^i \right)^2 \\
+s.a \quad &amp;
+\sum_{j=1}^p (\Phi_{j2})^2 = 1 \\
+&amp; \Phi_1 \cdot \Phi_2 = 0
+\end{aligned}
+\]</span></p>
+<p>La <span class="math inline">\(k\)</span>-ésima componente principal se obtiene resolviendo <span class="math display">\[
+\begin{aligned}
+Max_{\Phi_k} \quad &amp;
+\frac{1}{n} \sum_{i=1}^n
+\left( \sum_{j=1}^p \Phi_{jk} X_j^i \right)^2 \\
+s.a \quad &amp;
+\sum_{j=1}^p (\Phi_{jk})^2 = 1 \\
+&amp; \Phi_k \cdot \Phi_l = 0 \quad l &lt; k
+\end{aligned}
+\]</span></p>
+<p>Una vez calculadas las primeras <span class="math inline">\(k\)</span> componentes principales, cada observación <span class="math inline">\(X^i\)</span> se expresa como <span class="math display">\[
+(Z_1^i, \ldots, Z_k^i)
+\]</span></p>
+</section>
+<section id="análisis-de-componentes-independientes-ica" class="level3">
+<h3 class="anchored" data-anchor-id="análisis-de-componentes-independientes-ica">Análisis de componentes independientes (ICA)</h3>
+<p>Mientras que en PCA se buscan direcciones de máxima varianza, en ICA se buscan variables independientes.</p>
+<p>Se toma un conjunto de <span class="math inline">\(n\)</span> datos observados <span class="math display">\[
+X^i = (X_1^i, \ldots, X_p^i) \qquad i = 1,2,\ldots,n
+\]</span> nuevamente centrados, es decir con la condición de media igual a 0.</p>
+<p>Éste método parte de la existencia de un vector <span class="math display">\[
+S^i = (S_1^i, \ldots, S_p^i)
+\]</span> de componentes independientes, tal que <span class="math display">\[
+X^i = A S^i
+\]</span> donde <span class="math inline">\(A \in \mathbb{R}^{p \times p}\)</span> es una matriz de mezcla desconocida. Las componentes independientes son una combinación lineal de las variables observadas <span class="math display">\[
+S_k^i
+= \Phi_{1k} X_1^i + \Phi_{2k} X_2^i + \cdots + \Phi_{pk} X_p^i
+\]</span></p>
+<p>Entonces, se desea encontrar una matriz <span class="math inline">\(\Phi = A^{-1}\)</span> tal que <span class="math display">\[
+S^i = \Phi X^i
+\]</span> tenga componentes independientes.</p>
+</section>
+<section id="k---medias" class="level3">
+<h3 class="anchored" data-anchor-id="k---medias">K - medias</h3>
+<p>Este método tiene por objetivo agrupar los datos observados <span class="math inline">\(X^i\)</span> en <span class="math inline">\(k\)</span> grupos, también llamados clusters, de forma que los puntos en cada cluster sean muy parecidos.</p>
+<p>Sean <span class="math inline">\(C_1, \ldots, C_K\)</span> conjuntos que contienen los índices de las observaciones en cada grupo; es decir, una partición del conjunto de índices por lo que <span class="math display">\[
+C_1 \cup C_2 \cup \cdots \cup C_K = \{1,\ldots,n\},
+\qquad
+C_k \cap C_{k'} = \emptyset \quad \forall\, k \neq k'
+\]</span></p>
+<p>El objetivo del método es encontrar dicha partición minimizando la variación intra-cluster. Para ello, se define una medida de dispersión <span class="math inline">\(W(C_k)\)</span> asociada a cada grupo <span class="math inline">\(C_k\)</span> y se plantea el siguiente problema de optimización: <span class="math display">\[
+\underset{C_1,\ldots,C_K}{\text{min}}
+\left\{
+\sum_{k=1}^K W(C_k)
+\right\}
+\]</span></p>
+<p>Una forma equivalente de la definición de <span class="math inline">\(W(C_k)\)</span> es en términos de todas las distancias euclidianas entre pares de observaciones en el grupo <span class="math inline">\(k\)</span> dividida por el número total de observaciones en ese grupo <span class="math display">\[
+W(C_k)
+= \frac{1}{|C_k|}
+\sum_{i,i' \in C_k}
+\sum_{j=1}^p
+(x_{ij} - x_{i'j})^2
+\]</span></p>
+<p>Finalmente, se obtiene el problema de optimización <span class="math display">\[
+\underset{C_1,\ldots,C_K}{\text{minimizar}}
+\left\{
+\sum_{k=1}^K
+\frac{1}{|C_k|}
+\sum_{i,i' \in C_k}
+\sum_{j=1}^p
+(x_{ij} - x_{i'j})^2
+\right\}
+\]</span></p>
+<p>Se puede demostrar que un algoritmo iterativo muy simple proporciona una solución que corresponde a un mínimo local del problema de optimización asociado al método de k-medias. Este algoritmo procede de la siguiente manera:</p>
+<ul>
+<li><strong>Inicialización:</strong> asignar aleatoriamente a cada observación un grupo entre <span class="math inline">\(1,\ldots,K\)</span>. Estas asignaciones iniciales determinan una partición inicial de los datos.</li>
+<li><strong>Iteración:</strong> repetir los siguientes pasos hasta que las asignaciones de grupo no cambien:
+<ol type="1">
+<li><strong>Actualización de centroides:</strong> para cada grupo <span class="math inline">\(k\)</span>, calcular su centroide <span class="math display">\[
+\mu_k = \frac{1}{|C_k|} \sum_{i \in C_k} x_i
+\]</span> es decir, el vector formado por las medias de cada una de las <span class="math inline">\(p\)</span> características correspondientes a las observaciones asignadas al grupo <span class="math inline">\(k\)</span>.</li>
+<li><strong>Actualización de asignaciones:</strong> asignar cada observación <span class="math inline">\(x_i\)</span> al grupo cuyo centroide esté más cercano en términos de la distancia euclidiana.</li>
+</ol></li>
+</ul>
+<p>El algoritmo finaliza cuando las asignaciones permanecen invariantes entre dos iteraciones consecutivas.</p>
+</section>
+<section id="mezclas-gaussianas" class="level3">
+<h3 class="anchored" data-anchor-id="mezclas-gaussianas">Mezclas gaussianas</h3>
+<p>Este método trata de modelar la distribución de los datos como una combinación convexa de varias distribuciones normales. Cada observación se asume generada por una componente latente, lo que permite describir la estructura subyacente de los datos y realizar agrupamiento probabilístico.</p>
+<p>Sea <span class="math inline">\(\{X^1, X^2, \ldots, X^N\}\)</span> un conjunto de observaciones con <span class="math inline">\(X^i \in \mathbb{R}\)</span>, y sea <span class="math inline">\(p(x)\)</span> la función de densidad de probabilidad que se desea estimar. Introducimos una variable latente discreta <span class="math inline">\(Z \in \{1,\ldots,K\}\)</span>, la cual indica la componente de la mezcla que genera cada observación.</p>
+<p>El modelo asume que los datos son generados mediante el siguiente proceso probabilístico: - Se elige una componente <span class="math inline">\(Z = k\)</span> con probabilidad <span class="math inline">\(P(Z = k) = \pi_k\)</span>, donde <span class="math display">\[
+  0 \le \pi_k \le 1,
+  \qquad
+  \sum_{k=1}^K \pi_k = 1
+  \]</span> - Condicionalmente a <span class="math inline">\(Z = k\)</span>, el dato <span class="math inline">\(X^i\)</span> se genera según una distribución <span class="math inline">\(p(x \mid Z = k)\)</span>.</p>
+<p>Bajo este esquema, la distribución marginal de una observación está dada por <span class="math display">\[
+p(x) = \sum_{k=1}^K \pi_k p(x \mid Z = k)
+\]</span></p>
+<p>Si se asume que cada componente pertenece a la familia de distribuciones gaussianas, <span class="math display">\[
+p(x \mid Z = k)
+= \mathcal{N}(x \mid \mu_k, \sigma_k^2)
+= \frac{1}{\sqrt{2\pi \sigma_k^2}}
+\exp\left(
+- \frac{(x - \mu_k)^2}{2 \sigma_k^2}
+\right)
+\]</span></p>
+<p>Por lo tanto, la densidad de la mezcla queda expresada como <span class="math display">\[
+p(x)
+= \sum_{k=1}^K
+\pi_k \mathcal{N}(x \mid \mu_k, \sigma_k^2)
+\]</span></p>
+<section id="estimación-por-máxima-verosimilitud" class="level4">
+<h4 class="anchored" data-anchor-id="estimación-por-máxima-verosimilitud">Estimación por máxima verosimilitud</h4>
+<p>Dado el conjunto de datos <span class="math inline">\(X = (X^1,\ldots,X^N)^T\)</span>, la función de verosimilitud del modelo es <span class="math display">\[
+P(X \mid \pi, \mu, \sigma)
+= \prod_{i=1}^N
+\sum_{k=1}^K
+\pi_k \mathcal{N}(X^i \mid \mu_k, \sigma_k^2)
+\]</span> donde <span class="math inline">\(\pi = (\pi_1,\ldots,\pi_K)\)</span>, <span class="math inline">\(\mu = (\mu_1,\ldots,\mu_K)\)</span> y <span class="math inline">\(\sigma = (\sigma_1,\ldots,\sigma_K)\)</span>.</p>
+<p>La log-verosimilitud correspondiente es <span class="math display">\[
+\ell(\pi, \mu, \sigma)
+=
+\sum_{i=1}^N
+\log
+\left(
+\sum_{k=1}^K
+\pi_k \mathcal{N}(X^i \mid \mu_k, \sigma_k^2)
+\right)
+\]</span></p>
+<p>El problema de maximización se resuelve mediante el empleo del algoritmo EM.</p>
+</section>
+</section>
+</section>
+</section>
+<section id="análisis-experimental" class="level1">
+<h1>Análisis Experimental</h1>
+<section id="metodología-de-evaluación" class="level2">
+<h2 class="anchored" data-anchor-id="metodología-de-evaluación">Metodología de Evaluación</h2>
+<section id="métricas-de-evaluación" class="level3">
+<h3 class="anchored" data-anchor-id="métricas-de-evaluación">Métricas de Evaluación</h3>
+<p>Con el fin de evaluar el desempeño de los métodos de agrupamiento no supervisado, se consideran tanto métricas internas como externas. En los escenarios donde se dispone de etiquetas de referencia (las cuales no se utilizan durante el entrenamiento), se emplean las siguientes medidas:</p>
+<ol type="1">
+<li><p><strong>Exactitud de Agrupamiento (Clustering Accuracy)</strong><br>
+Se define como la proporción de observaciones correctamente asignadas:</p>
+<p><span class="math display">\[
+\text{Acc} = \frac{1}{n} \sum_{i=1}^n \mathbf{1}\{\hat{z}_i = \pi(y_i)\},
+\]</span></p>
+<p>donde <span class="math inline">\(\hat{z}_i\)</span> denota el cluster asignado a la observación <span class="math inline">\(i\)</span>, <span class="math inline">\(y_i\)</span> su clase verdadera y <span class="math inline">\(\pi\)</span> una permutación de etiquetas que maximiza la concordancia global entre clusters y clases, pues se debe tener en cuenta que la relación entre clusters y clases no es uno a uno.</p></li>
+<li><p><strong>Proporción de Variabilidad Explicada (K-medias)</strong><br>
+En el caso del algoritmo de K-medias, se reporta la proporción de la variabilidad total explicada por la partición inducida por los clusters:</p>
+<p><span class="math display">\[
+\text{Var. Explicada} =
+\left(1 - \frac{\mathrm{SS}_{\text{intra-cluster}}}{\mathrm{SS}_{\text{total}}}\right)\times 100,
+\]</span></p>
+<p>donde <span class="math inline">\(\mathrm{SS}_{\text{within}}\)</span> representa la suma de cuadrados intra-cluster y <span class="math inline">\(\mathrm{SS}_{\text{total}}\)</span> la suma total de cuadrados. Esta métrica evalúa la compacidad del agrupamiento sin utilizar información externa.</p></li>
+<li><p><strong>Estadísticas Descriptivas (100 repeticiones)</strong><br>
+Dado el carácter estocástico de los algoritmos considerados, cada experimento se repite 100 veces con diferentes inicializaciones aleatorias. Para cada métrica se reportan los siguientes estadísticos descriptivos:</p>
+<ul>
+<li>Mínimo, Máximo y Rango<br>
+</li>
+<li>Media y Mediana<br>
+</li>
+<li>Desviación Estándar<br>
+</li>
+<li>Coeficiente de Variación</li>
+</ul>
+<p>con el objetivo de evaluar la estabilidad y robustez del desempeño observado.</p></li>
+</ol>
+</section>
+<section id="protocolo-de-validación" class="level3">
+<h3 class="anchored" data-anchor-id="protocolo-de-validación">Protocolo de Validación</h3>
+<ul>
+<li><strong>Datos sintéticos</strong>: Para cada configuración se realizan 100 repeticiones, variando las inicializaciones aleatorias, con el fin de analizar la estabilidad del método y su capacidad para recuperar la estructura subyacente.</li>
+<li><strong>Datos reales</strong>: Las particiones obtenidas se comparan con las etiquetas de referencia disponibles, interpretadas como un criterio de validación externa.</li>
+<li><strong>Normalización</strong>: Previo al análisis, todas las variables son estandarizadas para tener media cero y desviación estándar unitaria (<span class="math inline">\(\mu = 0\)</span>, <span class="math inline">\(\sigma = 1\)</span>).</li>
+</ul>
+</section>
+</section>
+<section id="experimentos-con-datos-sintéticos" class="level2">
+<h2 class="anchored" data-anchor-id="experimentos-con-datos-sintéticos">Experimentos con Datos Sintéticos</h2>
+<p>Se utilizan las mismas cuatro configuraciones consideradas en el análisis supervisado, lo que permite una comparación directa entre el desempeño de los enfoques supervisados y no supervisados bajo condiciones controladas.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-datos-sinteticos-unsup" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-datos-sinteticos-unsup-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-datos-sinteticos-unsup-1.png" class="img-fluid figure-img" width="1152">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-datos-sinteticos-unsup-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;1: Configuraciones de datos sintéticos (sin etiquetas visibles para los algoritmos)
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="funciones-de-evaluación" class="level3">
+<h3 class="anchored" data-anchor-id="funciones-de-evaluación">Funciones de Evaluación</h3>
+</section>
+<section id="experimentación-con-datos-sintéticos-métodos-de-clustering" class="level3">
+<h3 class="anchored" data-anchor-id="experimentación-con-datos-sintéticos-métodos-de-clustering">Experimentación con Datos Sintéticos: Métodos de Clustering</h3>
+</section>
+<section id="resultados-con-datos-sintéticos-métodos-de-clustering" class="level3">
+<h3 class="anchored" data-anchor-id="resultados-con-datos-sintéticos-métodos-de-clustering">Resultados con Datos Sintéticos: Métodos de Clustering</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-comparacion-2-modelos-sinteticos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-comparacion-2-modelos-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-comparacion-2-modelos-sinteticos-1.png" class="img-fluid figure-img" width="1344">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-comparacion-2-modelos-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2: Comparación del desempeño de K-Medias y GMM en datos sintéticos
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="variabilidad-explicada-por-k-medias" class="level4">
+<h4 class="anchored" data-anchor-id="variabilidad-explicada-por-k-medias">Variabilidad Explicada por K-Medias</h4>
+<div class="cell">
+<div id="tbl-variabilidad-sinteticos" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-variabilidad-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;1: Porcentaje de variabilidad explicada por K-Medias en datos sintéticos
+</figcaption>
+<div aria-describedby="tbl-variabilidad-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Configuración</th>
+<th style="text-align: right;">Media</th>
+<th style="text-align: right;">Desv_Std</th>
+<th style="text-align: right;">Mínimo</th>
+<th style="text-align: right;">Máximo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Círculos</td>
+<td style="text-align: right;">29.62</td>
+<td style="text-align: right;">0.29</td>
+<td style="text-align: right;">29.05</td>
+<td style="text-align: right;">30.43</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cuadrícula</td>
+<td style="text-align: right;">37.31</td>
+<td style="text-align: right;">0.17</td>
+<td style="text-align: right;">36.94</td>
+<td style="text-align: right;">37.77</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Espiral</td>
+<td style="text-align: right;">34.00</td>
+<td style="text-align: right;">0.06</td>
+<td style="text-align: right;">33.85</td>
+<td style="text-align: right;">34.17</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Lunas</td>
+<td style="text-align: right;">50.41</td>
+<td style="text-align: right;">0.12</td>
+<td style="text-align: right;">50.16</td>
+<td style="text-align: right;">50.69</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-variabilidad-sinteticos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-variabilidad-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-variabilidad-sinteticos-1.png" class="img-fluid figure-img" width="960">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-variabilidad-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3: Comparación de variabilidad explicada por K-Medias en configuraciones sintéticas
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-heatmap-sinteticos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-heatmap-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-heatmap-sinteticos-1.png" class="img-fluid figure-img" width="1152">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-heatmap-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;4: Mapa de calor del porcentaje de acierto por configuración
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="visualización-de-agrupamientos-en-datos-sintéticos" class="level3">
+<h3 class="anchored" data-anchor-id="visualización-de-agrupamientos-en-datos-sintéticos">Visualización de Agrupamientos en Datos Sintéticos</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-clusters-sinteticos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-clusters-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-clusters-sinteticos-1.png" class="img-fluid figure-img" width="1344">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-clusters-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;5: Comparación de agrupamientos: K-Medias vs GMM en las 4 configuraciones
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="estadísticas-descriptivas-detalladas" class="level3">
+<h3 class="anchored" data-anchor-id="estadísticas-descriptivas-detalladas">Estadísticas Descriptivas Detalladas</h3>
+<div class="cell">
+<div id="tbl-estadisticas-kmeans-sinteticos" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-estadisticas-kmeans-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2: Estadísticas descriptivas del porcentaje de acierto para K-Medias (100 repeticiones)
+</figcaption>
+<div aria-describedby="tbl-estadisticas-kmeans-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 5%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 8%">
+<col style="width: 11%">
+<col style="width: 8%">
+<col style="width: 12%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Configuración</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">Mínimo</th>
+<th style="text-align: right;">Máximo</th>
+<th style="text-align: right;">Rango</th>
+<th style="text-align: right;">Mediana</th>
+<th style="text-align: right;">Media</th>
+<th style="text-align: right;">Desv_Std</th>
+<th style="text-align: right;">Coef_Var</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Círculos</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">56.00</td>
+<td style="text-align: right;">63.38</td>
+<td style="text-align: right;">7.37</td>
+<td style="text-align: right;">59.88</td>
+<td style="text-align: right;">59.77</td>
+<td style="text-align: right;">1.42</td>
+<td style="text-align: right;">0.024</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cuadrícula</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">50.00</td>
+<td style="text-align: right;">52.35</td>
+<td style="text-align: right;">2.35</td>
+<td style="text-align: right;">50.50</td>
+<td style="text-align: right;">50.61</td>
+<td style="text-align: right;">0.46</td>
+<td style="text-align: right;">0.009</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Espiral</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">50.02</td>
+<td style="text-align: right;">51.55</td>
+<td style="text-align: right;">1.52</td>
+<td style="text-align: right;">50.49</td>
+<td style="text-align: right;">50.53</td>
+<td style="text-align: right;">0.31</td>
+<td style="text-align: right;">0.006</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Lunas</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">89.22</td>
+<td style="text-align: right;">93.05</td>
+<td style="text-align: right;">3.83</td>
+<td style="text-align: right;">91.29</td>
+<td style="text-align: right;">91.36</td>
+<td style="text-align: right;">0.75</td>
+<td style="text-align: right;">0.008</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-estadisticas-gmm-sinteticos" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-estadisticas-gmm-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;3: Estadísticas descriptivas del porcentaje de acierto para GMM (100 repeticiones)
+</figcaption>
+<div aria-describedby="tbl-estadisticas-gmm-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 5%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 8%">
+<col style="width: 11%">
+<col style="width: 8%">
+<col style="width: 12%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Configuración</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">Mínimo</th>
+<th style="text-align: right;">Máximo</th>
+<th style="text-align: right;">Rango</th>
+<th style="text-align: right;">Mediana</th>
+<th style="text-align: right;">Media</th>
+<th style="text-align: right;">Desv_Std</th>
+<th style="text-align: right;">Coef_Var</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Círculos</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">68.45</td>
+<td style="text-align: right;">78.95</td>
+<td style="text-align: right;">10.50</td>
+<td style="text-align: right;">75.30</td>
+<td style="text-align: right;">75.05</td>
+<td style="text-align: right;">2.09</td>
+<td style="text-align: right;">0.028</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cuadrícula</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">50.00</td>
+<td style="text-align: right;">51.70</td>
+<td style="text-align: right;">1.70</td>
+<td style="text-align: right;">50.50</td>
+<td style="text-align: right;">50.58</td>
+<td style="text-align: right;">0.44</td>
+<td style="text-align: right;">0.009</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Espiral</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">50.00</td>
+<td style="text-align: right;">50.70</td>
+<td style="text-align: right;">0.70</td>
+<td style="text-align: right;">50.22</td>
+<td style="text-align: right;">50.25</td>
+<td style="text-align: right;">0.17</td>
+<td style="text-align: right;">0.003</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Lunas</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">99.55</td>
+<td style="text-align: right;">99.92</td>
+<td style="text-align: right;">0.37</td>
+<td style="text-align: right;">99.78</td>
+<td style="text-align: right;">99.77</td>
+<td style="text-align: right;">0.07</td>
+<td style="text-align: right;">0.001</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-boxplots-sinteticos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-boxplots-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-boxplots-sinteticos-1.png" class="img-fluid figure-img" width="1152">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-boxplots-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;6: Distribución del porcentaje de acierto en 100 repeticiones por configuración
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="análisis-de-pca-en-datos-sintéticos" class="level3">
+<h3 class="anchored" data-anchor-id="análisis-de-pca-en-datos-sintéticos">Análisis de PCA en Datos Sintéticos</h3>
+<p>Para cada configuración, analizamos cómo PCA captura la estructura de varianza:</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-pca-sinteticos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-pca-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-pca-sinteticos-1.png" class="img-fluid figure-img" width="1344">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pca-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;7: Análisis de Componentes Principales en las 4 configuraciones sintéticas
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="análisis-de-ica-en-datos-sintéticos" class="level3">
+<h3 class="anchored" data-anchor-id="análisis-de-ica-en-datos-sintéticos">Análisis de ICA en Datos Sintéticos</h3>
+<p>ICA busca componentes estadísticamente independientes en lugar de direcciones de máxima varianza:</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-ica-sinteticos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ica-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-ica-sinteticos-1.png" class="img-fluid figure-img" width="1344">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ica-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;8: Análisis de Componentes Independientes en las 4 configuraciones sintéticas
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="comparación-pca-vs-ica" class="level3">
+<h3 class="anchored" data-anchor-id="comparación-pca-vs-ica">Comparación PCA vs ICA</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-pca-vs-ica-sinteticos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-pca-vs-ica-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-pca-vs-ica-sinteticos-1.png" class="img-fluid figure-img" width="1344">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pca-vs-ica-sinteticos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;9: Comparación directa: PCA vs ICA en cada configuración
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="experimentos-con-datos-reales" class="level2">
+<h2 class="anchored" data-anchor-id="experimentos-con-datos-reales">Experimentos con Datos Reales</h2>
+<div class="cell">
+<div id="tbl-distribucion-clases-reales" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-distribucion-clases-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;4: Distribución de la variable objetivo en datos reales
+</figcaption>
+<div aria-describedby="tbl-distribucion-clases-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Clase</th>
+<th style="text-align: right;">Frecuencia</th>
+<th style="text-align: right;">Porcentaje</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">0 (Pagado completamente)</td>
+<td style="text-align: right;">8045</td>
+<td style="text-align: right;">83.99%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">1 (No pagado completamente)</td>
+<td style="text-align: right;">1533</td>
+<td style="text-align: right;">16.01%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<section id="análisis-de-componentes-principales-pca-1" class="level3">
+<h3 class="anchored" data-anchor-id="análisis-de-componentes-principales-pca-1">Análisis de Componentes Principales (PCA)</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-pca-reales" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-pca-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-pca-reales-1.png" class="img-fluid figure-img" width="1344">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pca-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;10: Análisis de Componentes Principales sobre datos crediticios
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="análisis-de-componentes-independientes-ica-1" class="level3">
+<h3 class="anchored" data-anchor-id="análisis-de-componentes-independientes-ica-1">Análisis de Componentes Independientes (ICA)</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-ica-reales" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ica-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-ica-reales-1.png" class="img-fluid figure-img" width="1344">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ica-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;11: Análisis de Componentes Independientes sobre datos crediticios
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="método-del-codo-para-datos-reales" class="level3">
+<h3 class="anchored" data-anchor-id="método-del-codo-para-datos-reales">Método del Codo para Datos Reales</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-metodo-codo-reales" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-metodo-codo-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-metodo-codo-reales-1.png" class="img-fluid figure-img" width="960">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-metodo-codo-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;12: Método del Codo para determinar k óptimo en datos crediticios
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="aplicación-de-métodos-no-supervisados-a-datos-reales" class="level3">
+<h3 class="anchored" data-anchor-id="aplicación-de-métodos-no-supervisados-a-datos-reales">Aplicación de Métodos No Supervisados a Datos Reales</h3>
+<p>Se decidió aplicar conjuntamente las técnicas de K-Medias con PCA e ICA como posible alternativa de clustering para observar qué tan relevantes son las componentes encontradas por PCA e ICA en el análisis de datos.</p>
+</section>
+<section id="resultados-con-datos-reales" class="level3">
+<h3 class="anchored" data-anchor-id="resultados-con-datos-reales">Resultados con Datos Reales</h3>
+<div class="cell">
+<div id="tbl-reales-unsup" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-reales-unsup-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;5: Desempeño de métodos no supervisados en datos crediticios
+</figcaption>
+<div aria-describedby="tbl-reales-unsup-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: left;">Método</th>
+<th style="text-align: right;">Accuracy (%)</th>
+<th style="text-align: right;">Var. Explicada (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">GMM</td>
+<td style="text-align: right;">76.23</td>
+<td style="text-align: right;">NA</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">PCA + K-Medias</td>
+<td style="text-align: right;">51.74</td>
+<td style="text-align: right;">NA</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">K-Medias</td>
+<td style="text-align: right;">51.50</td>
+<td style="text-align: right;">17.64</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">ICA + K-Medias</td>
+<td style="text-align: right;">51.46</td>
+<td style="text-align: right;">NA</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="matrices-de-confusión" class="level3">
+<h3 class="anchored" data-anchor-id="matrices-de-confusión">Matrices de Confusión</h3>
+<div class="cell">
+<div id="tbl-confusion-kmeans" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-confusion-kmeans-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;6: Matriz de confusión para K-Medias en datos reales
+</figcaption>
+<div aria-describedby="tbl-confusion-kmeans-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">Pagado</th>
+<th style="text-align: right;">No Pagado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Cluster 1</td>
+<td style="text-align: right;">4470</td>
+<td style="text-align: right;">1070</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cluster 2</td>
+<td style="text-align: right;">3575</td>
+<td style="text-align: right;">463</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-confusion-gmm" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-confusion-gmm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;7: Matriz de confusión para GMM en datos reales
+</figcaption>
+<div aria-describedby="tbl-confusion-gmm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">Pagado</th>
+<th style="text-align: right;">No Pagado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Cluster 1</td>
+<td style="text-align: right;">7068</td>
+<td style="text-align: right;">1300</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cluster 2</td>
+<td style="text-align: right;">977</td>
+<td style="text-align: right;">233</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="análisis-de-densidad-para-mezcla-de-gaussianas" class="level3">
+<h3 class="anchored" data-anchor-id="análisis-de-densidad-para-mezcla-de-gaussianas">Análisis de Densidad para Mezcla de Gaussianas</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-gmm-densidad-reales" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-gmm-densidad-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-gmm-densidad-reales-1.png" class="img-fluid figure-img" width="1344">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gmm-densidad-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;13: Análisis de densidad para Mezcla de Gaussianas (variables más representativas)
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="visualización-de-clusters-en-espacio-pca" class="level3">
+<h3 class="anchored" data-anchor-id="visualización-de-clusters-en-espacio-pca">Visualización de Clusters en Espacio PCA</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-clusters-reales" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-clusters-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-clusters-reales-1.png" class="img-fluid figure-img" width="1344">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-clusters-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;14: Visualización de clusters descubiertos vs.&nbsp;clases verdaderas (proyección PCA)
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="comparación-de-desempeño-por-método" class="level3">
+<h3 class="anchored" data-anchor-id="comparación-de-desempeño-por-método">Comparación de Desempeño por Método</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-barras-reales" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-barras-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="proyecto2_files/figure-html/fig-barras-reales-1.png" class="img-fluid figure-img" width="960">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-barras-reales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;15: Comparación del porcentaje de acierto por método en datos reales
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+</section>
+<section id="conclusiones" class="level1">
+<h1>Conclusiones</h1>
+<section id="datos-sintéticos" class="level2">
+<h2 class="anchored" data-anchor-id="datos-sintéticos">Datos Sintéticos</h2>
+<p>Los resultados en datos sintéticos revelan patrones claros sobre las capacidades y limitaciones de cada método:</p>
+<section id="configuraciones-simples-en-círculos-y-lunas" class="level3">
+<h3 class="anchored" data-anchor-id="configuraciones-simples-en-círculos-y-lunas">Configuraciones Simples en Círculos y Lunas</h3>
+<p>En estas configuraciones, donde los grupos tienen separación convexa:</p>
+<ul>
+<li><strong>K-Medias</strong> logra porcentajes de acierto cercanas al 60% en Círculos y al 90% en Lunas, demostrando su efectividad para clusters con forma aproximadamente esférica.</li>
+<li><strong>GMM</strong> alcanza un desempeño considerablemente superior a K-Medias, beneficiándose de su capacidad para modelar distribuciones con diferentes covarianzas.</li>
+</ul>
+</section>
+<section id="configuraciones-en-cuadrículas-y-espirales" class="level3">
+<h3 class="anchored" data-anchor-id="configuraciones-en-cuadrículas-y-espirales">Configuraciones en Cuadrículas y Espirales</h3>
+<p>Estas configuraciones exponen las limitaciones fundamentales de los métodos evaluados:</p>
+<p>Ambos métodos fallan (acierto promedio cercano al 50%), pero en K-Medias puede notarse una tendencia a separar las clases de una forma lineal, mientras que GMM se adapta algo mejor a las configuraciones esctructurales de los datos.</p>
+<p>En particular, las espirales entrelazadas representan el caso más desafiante. La naturaleza altamente no-lineal de las espirales requeriría transformaciones no-lineales del espacio de características o métodos alternativos.</p>
+</section>
+</section>
+<section id="datos-reales-lendingclub" class="level2">
+<h2 class="anchored" data-anchor-id="datos-reales-lendingclub">Datos Reales (LendingClub)</h2>
+<section id="desempeño-general" class="level3">
+<h3 class="anchored" data-anchor-id="desempeño-general">Desempeño General</h3>
+<p>Los resultados en datos crediticios contrastan marcadamente con el análisis supervisado previo:</p>
+<ul>
+<li><strong>Mejor método no supervisado</strong>: acierto promedio de aprox. 76%</li>
+<li><strong>Análisis supervisado previo</strong>: acierto promedio de aprox. 84%</li>
+</ul>
+<p>Notamos que aunque el acierto promedio es menor en el caso no supervisado, éste es distinto a la distribución de las clases, por lo que refleja un cierto aprendizaje a partir de los datos, cuestión que no se puede garantizar del caso supervisado.</p>
+<p>En general, el desbalance de la distribución de las clases es un problema a considerar cuando se trate de implementar cualquier modelo estadístico de clasificación.</p>
+</section>
+<section id="análisis-de-componentes-principales" class="level3">
+<h3 class="anchored" data-anchor-id="análisis-de-componentes-principales">Análisis de Componentes Principales</h3>
+<p>El PCA revela información estructural importante:</p>
+<ol type="1">
+<li><p><strong>Varianza explicada</strong>: Las primeras 2-3 componentes capturan alrededor del 60% de la varianza total, indicando redundancia significativa entre variables.</p></li>
+<li><p><strong>Contribución de variables</strong>:</p></li>
+</ol>
+<p>Se encontró que <code>fico</code> (puntaje crediticio) y <code>revol.util</code> tienen la mayor contribución al PC1 mientras que <code>installment</code> (monto de la cuota mensual) y <code>log.annual.inc</code> (logaritmo del ingreso anual) contribuyen significativamente al PC2</p>
+<p>Esto y el diagrama de correlación en la Figura 10 validan la exclusión de <code>int.rate</code> en el análisis supervisado por su colinealidad con <code>fico</code> y por otro lado, muestran claramente que debió excluirse también la variable <code>installment</code>, pues está considerablemente correlacionada con el ingreso mensual, que era lo que se había encontrado en el análisis del caso supervisado.</p>
+<ol type="1">
+<li><strong>Separabilidad</strong>: No existe separación visual clara entre clases pagado/no-pagado en el espacio de componentes principales, explicando el bajo desempeño de métodos de clustering.</li>
+</ol>
+</section>
+<section id="análisis-de-componentes-independientes" class="level3">
+<h3 class="anchored" data-anchor-id="análisis-de-componentes-independientes">Análisis de Componentes Independientes</h3>
+<p>El ICA muestra:</p>
+<ul>
+<li>Los componentes independientes no mejoran la separabilidad de clases comparado con PCA</li>
+<li>La comparación visual PCA vs ICA revela que ambos capturan estructuras similares</li>
+<li><strong>ICA + K-Medias</strong> no ofrece ventaja sobre <strong>PCA + K-Medias</strong> para este problema específico</li>
+</ul>
+</section>
+<section id="matrices-de-confusión-1" class="level3">
+<h3 class="anchored" data-anchor-id="matrices-de-confusión-1">Matrices de Confusión</h3>
+<p>Las matrices de confusión revelan que las componentes principales sí pueden mejorar la separabilidad junto con el modelo GMM, caso contrario al de K-Medias que al igual que en el caso de datos sintéticos, este suele generar divisiones lineales en los datos.</p>
+</section>
+<section id="método-del-codo" class="level3">
+<h3 class="anchored" data-anchor-id="método-del-codo">Método del Codo</h3>
+<p>El análisis del método del codo sugiere que k=2 no es el número óptimo de clusters desde una perspectiva puramente no supervisada. La curva no muestra un “codo” pronunciado en k=2, sugiriendo que los datos no se agrupan naturalmente en dos categorías distintas, sin embargo, por la naturaleza del problema abordado, el análisis se realizó para dos clusters.</p>
+</section>
+<section id="interpretación-financiera" class="level3">
+<h3 class="anchored" data-anchor-id="interpretación-financiera">Interpretación Financiera</h3>
+<p>Los resultados indican que:</p>
+<ol type="1">
+<li><p><strong>El incumplimiento crediticio no es un fenómeno geométrico simple</strong>: Las variables crediticias no separan naturalmente a pagadores vs.&nbsp;no-pagadores en el espacio de características.</p></li>
+<li><p><strong>La clase minoritaria es difusa</strong>: Los clientes que incumplen no forman un cluster compacto, sino que están distribuidos a lo largo del espacio, probablemente representando diversos perfiles de riesgo. Sin embargo, esto puede deberse al desbalance en esta base de datos.</p></li>
+<li><p><strong>Las variables seleccionadas son necesarias pero no suficientes</strong>: Aunque las variables capturan información relevante, no definen regiones geométricas claras de incumplimiento.</p></li>
+</ol>
+</section>
+</section>
+<section id="comparación-supervisado-vs-no-supervisado" class="level2">
+<h2 class="anchored" data-anchor-id="comparación-supervisado-vs-no-supervisado">Comparación: Supervisado vs No Supervisado</h2>
+<div class="cell">
+<div id="tbl-comparacion-paradigmas" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-comparacion-paradigmas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;8: Comparación entre enfoques supervisados y no supervisados
+</figcaption>
+<div aria-describedby="tbl-comparacion-paradigmas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 37%">
+<col style="width: 32%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Aspecto</th>
+<th style="text-align: left;">Supervisado</th>
+<th style="text-align: left;">No Supervisado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Mejor desempeño (datos reales)</td>
+<td style="text-align: left;">~84% (varios modelos)</td>
+<td style="text-align: left;">~84% (aparente)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Requiere etiquetas</td>
+<td style="text-align: left;">Sí (durante entrenamiento)</td>
+<td style="text-align: left;">No</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Interpreta estructura natural</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Sí</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Capacidad predictiva</td>
+<td style="text-align: left;">Alta para este problema</td>
+<td style="text-align: left;">Baja (clusters ≠ clases)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Aplicabilidad sin etiquetas</td>
+<td style="text-align: left;">No aplicable</td>
+<td style="text-align: left;">Sí</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Costo computacional</td>
+<td style="text-align: left;">Medio-Alto</td>
+<td style="text-align: left;">Bajo-Medio</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="limitaciones-del-estudio" class="level2">
+<h2 class="anchored" data-anchor-id="limitaciones-del-estudio">Limitaciones del Estudio</h2>
+<ol type="1">
+<li><p><strong>Número fijo de clusters</strong>: Se asumió k=2 para este caso de uso concreto en la detección de incumplimiento de pagos de créditos fijos. Un análisis exploratorio del número óptimo de clusters podría revelar estructuras más complejas (ej: múltiples perfiles de riesgo o de cliente).</p></li>
+<li><p><strong>Variables seleccionadas para clasificación supervisada</strong>: Las variables predictoras fueron elegidas para el problema supervisado, quizás tomando todas las variables disponibles en la base de datos puedan encontrarse otros patrones intrínsecos en los datos.</p></li>
+<li><p><strong>Supuestos geométricos</strong>: Todos los métodos evaluados asumen alguna forma de separabilidad convexa o gaussiana. Métodos alternativos podrían capturar estructuras diferentes.</p></li>
+<li><p><strong>Datos desbalanceados</strong>: La proporción 84%-16% dificulta la evaluación objetiva de métodos supervisados y no supervisados.</p></li>
+</ol>
+</section>
+</section>
+<section id="referencias" class="level1">
+<h1>Referencias</h1>
+<ul>
+<li>Hastie, T., Tibshirani, R., &amp; Friedman, J. (2009). <em>The Elements of Statistical Learning</em>. Springer.</li>
+<li>Bishop, C. M. (2006). <em>Pattern Recognition and Machine Learning</em>. Springer.</li>
+<li>Jolliffe, I. T. (2002). <em>Principal Component Analysis</em>. Springer.</li>
+<li>Duda, R. O., Hart, P. E., &amp; Stork, D. G. (2001). <em>Pattern Classification</em>. John Wiley &amp; Sons.</li>
+<li>Hastie, T., Tibshirani, R., James, G &amp; Witten, D. (2013). <em>An Introduction to Statistical Learning</em>. Springer.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiado");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiado");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

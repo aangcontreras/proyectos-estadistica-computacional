@@ -1,0 +1,1164 @@
+---
+title: "Estadística Computacional"
+subtitle: "Proyecto 1: Análisis e implementación de modelos de aprendizaje estadístico supervisados aplicados al análisis de riesgo crediticio"
+lang: es-MX
+authors:
+  - name: Angel Contreras Espinosa
+    affiliation: Universidad Veracruzana
+    email: zS23022169@estudiantes.uv.mx
+    roles: writing
+  - name: Saúl Sandoval Pérez
+    affiliation: Universidad Veracruzana
+    email: zS23014559@estudiantes.uv.mx
+execute: 
+  echo: false
+  warning: false
+format:
+  html:
+    toc: true
+    cols: 1
+    section-numbering: "1.1."
+abstract: |
+  Este estudio compara el desempeño de ocho clasificadores supervisados en diferentes tipos de datos. Una primera sección experimental corresponde al análisis de datos sintéticos, generados con diferentes configuraciones para analizar el comportamiento de estos ante diferentes estructuras en los datos. La segunda sección experimental aplica estos clasificadores a la predicción del incumplimiento de pago en préstamos financieros utilizando un conjunto de datos de *LendingClub* con características como puntaje FICO (puntaje crediticio), tasas de interés, índice deuda-ingreso, entre otras variables predictoras. Se evalúan: Regresión Logística, Clasificador Ingenuo Bayesiano, Discriminante Lineal de Fisher, cuatro variantes de Máquinas de Vectores de Soporte (lineal, polinomial [grado=2], radial y sigmoidal) y K-Vecinos más cercanos (K=15). La metodología incluye una validación mediante una partición aleatoria repetida (100 iteraciones, 70% entrenamiento, 30% prueba), reportando promedios y desviaciones estándar del porcentaje de acierto para cada clasificador.
+keywords:
+  - Clasificadores Supervisados
+  - Riesgo Crediticio
+  - Machine Learning
+  - Aprendizaje Estadístico Supervisado
+---
+
+# Introducción
+
+El aprendizaje estadístico supervisado constituye uno de los pilares fundamentales del análisis de datos moderno, permitiendo la construcción de modelos predictivos a partir de conjuntos de datos etiquetados. En el contexto actual, donde la toma de decisiones basada en datos se ha vuelto crucial en múltiples sectores, la comprensión profunda de estos métodos y su aplicación práctica resultan indispensables para profesionales en estadística, ciencia de datos y áreas afines.
+
+Este documento presenta un análisis comparativo exhaustivo de ocho clasificadores supervisados ampliamente utilizados en la industria y la investigación: Regresión Logística, Clasificador Ingenuo Bayesiano (Naive Bayes), Discriminante Lineal de Fisher (LDA), cuatro variantes de Máquinas de Vectores de Soporte (SVM con kernels lineal, polinomial, radial y sigmoidal) y K-Vecinos más Cercanos (K-nn). La selección de estos modelos responde a su relevancia teórica, su amplia aplicación práctica y su capacidad de representar diferentes enfoques metodológicos en el aprendizaje supervisado.
+
+# Motivación y Contexto
+
+El análisis de riesgo crediticio representa uno de los problemas de clasificación más importantes en el sector financiero. La capacidad de predecir con precisión si un solicitante de préstamo cumplirá con sus obligaciones de pago tiene implicaciones directas en la rentabilidad de las instituciones financieras, la accesibilidad al crédito y la estabilidad del sistema financiero en general. Sin embargo, antes de aplicar estos modelos a problemas reales complejos, es fundamental comprender su comportamiento en escenarios controlados. Por esta razón, el presente proyecto tiene como objetivo obtener una perspectiva completa del desempeño de los clasificadores tanto en datos sintéticos como en datos reales.
+
+# Marco Teórico
+
+En este proyecto se estudiaron e implementaron los siguientes modelos estadísticos:
+
+1. Regresión Lineal
+2. Regresión Logística
+3. Clasificador Ingenuo Bayesiano (Naive Bayes)
+4. K-Vecinos más cercanos (K-nn, K=15)
+5. Discriminante Lineal de Fisher (LDA)
+6. Máquinas de Vectores de Soporte (SVM): lineal, polinomial, radial y sigmoidal
+
+Cabe mencionar que la primera sección introduce el modelo de Regresión Lineal, que aunque es un método destinado a variables continuas y no categóricas, su discusión es pertinente en este marco como base para comprender las relaciones lineales entre variables. En este estudio, sus principios fundamentan el análisis de correlación realizado en la fase de preprocesamiento, vital para evitar la multicolinealidad entre predictores. Esto es importante considerarlo, pues siempre es preferible no escoger variables predictoras que estén fuertemente correlacionadas, ya que no aportarán información nueva al modelo y no serán estadísticamente independientes, condición que suele ser una hipótesis clave en algunos modelos (como el Ingenuo Bayesiano).
+
+Es importante notar que todos los modelos estudiados (a excepción de la Regresión Lineal) son de aprendizaje estadístico supervisados y que en un proyecto complementario y dual a éste, se analizan los mismos casos de estudio, sin embargo, con modelos de aprendizaje estadístico no supervisados.
+
+## Regresión Lineal
+
+Este modelo establece que la variable de salida, o respuesta, $Y$, puede expresarse como combinación lineal de la variable de entrada, predictora, $X$, más un error; es decir:
+
+$$Y^i = aX^i + b + \xi$$
+
+donde $i \in \{1,2,...,n\}$ y el error $\xi \sim N(0, \sigma^2)$. Además, los parámetros $a$ y $b$ son desconocidos por lo que se requiere estimarlos a partir de una muestra de datos observados $\{X^i, Y^i\}_{i=1}^n$. Para ello se emplean los métodos de error cuadrático y de máxima verosimilitud. Los valores resultantes se denotan como $\hat{a}$ y $\hat{b}$ para distinguirlos de parámetros teóricos. Así la recta estimada se expresa:
+
+$$\hat{Y^i} = \hat{a}X^i + \hat{b}$$
+
+donde $\hat{a}$ y $\hat{b}$ son los valores que mejor ajustan al conjunto de datos observados y $\hat{Y^i}$ representa los valores pronosticados de los $Y^i$ dado los parámetros obtenidos.
+
+### Error Cuadrático
+
+Se define el error cuadrático como $(Y^i - \hat{Y^i})^2$ para $i \in \{1,2,...,n\}$. Al hacer la suma para las respuestas de los $n$ datos observados se tiene:
+
+$$\sum_{i=1}^n (Y^i - \hat{Y^i})^2 = \sum_{i=1}^n (Y^i - \hat{a}X^i - \hat{b})^2$$
+
+Se desea encontrar $\hat{a}$ y $\hat{b}$ tales que la suma del error cuadrático (SEC) sea mínima. Para esto, se obtienen las derivadas parciales respecto a cada parámetro y se igualan a cero, llegando a:
+
+$$\hat{a} = \frac{\sum_{i=1}^n X^i Y^i - \frac{1}{n}(\sum_{i=1}^n X^i)(\sum_{i=1}^n Y^i)}{\sum_{i=1}^n (X^i)^2 - \frac{1}{n}(\sum_{i=1}^n X^i)^2}$$
+
+$$\hat{b} = \frac{\sum_{i=1}^n Y^i - \hat{a}\sum_{i=1}^n X^i}{n}$$
+
+### Máxima Verosimilitud
+
+De la expresión $\hat{Y^i} = \hat{a}X^i + \hat{b} + \hat{\xi_i}$ se obtiene:
+
+$$\hat{\xi_i} = \hat{Y^i} - \hat{a}X^i - \hat{b}$$
+
+El error $\xi$ tiene distribución normal con media 0 y varianza $\sigma^2$, entonces la función de densidad está dada por:
+
+$$f(\xi) = \frac{1}{\sigma\sqrt{2\pi}} e^{-\frac{1}{2}(\frac{\xi}{\sigma})^2}$$
+
+Se construye la función de verosimilitud y se calcula la log-verosimilitud:
+
+$$\ell(\hat{a}, \hat{b}) = n \cdot \ln\left(\frac{1}{\sigma\sqrt{2\pi}}\right) - \sum_{i=1}^n \frac{(\hat{Y^i} - \hat{a}X^i - \hat{b})^2}{2\sigma^2}$$
+
+Maximizando esta expresión se obtienen los mismos valores de $\hat{a}$ y $\hat{b}$ que con el método de error cuadrático.
+
+## Regresión Logística
+
+Este método estadístico se utiliza para predecir la probabilidad de que una observación pertenezca a una de dos categorías. Se usa cuando la variable de respuesta solo puede tomar dos valores (como éxito y fracaso; normalmente señalados como 1 y 0) y trata de modelar la probabilidad de que ocurra uno de los dos eventos en función de las variables predictoras.
+
+Como se necesita que el modelo arroje valores entre 0 y 1, no se utiliza una función lineal. En su lugar, se utiliza la función logística porque transforma cualquier valor real en el rango (0, 1):
+
+$$f(t) = \frac{1}{1 + e^{-t}}$$
+
+Así, el modelo adopta la forma:
+
+$$P(Y=1 | X=x) = \frac{1}{1 + e^{-(\beta_0 + \beta X)}}$$
+
+Y a su vez:
+
+$$P(Y=0 | X=x) = 1 - P(Y=1 | X=x) = \frac{1}{1 + e^{\beta_0 + \beta X}}$$
+
+El cociente de las probabilidades resulta:
+
+$$\frac{P(Y=1 | X=x)}{P(Y=0 | X=x)} = e^{\beta_0 + \beta X}$$
+
+Aplicando logaritmo:
+
+$$\ln\left(\frac{P(Y=1 | X=x)}{P(Y=0 | X=x)}\right) = \beta_0 + \beta X$$
+
+### Estimación por Máxima Verosimilitud
+
+Se necesita encontrar $\beta = (\beta_1,...,\beta_p)$ y $\beta_0$ maximizando la función de log-verosimilitud:
+
+$$\ell(\beta_0, \beta) = \sum_{i=1}^n \left[Y^i \ln(P(Y=1|X^i)) + (1-Y^i)\ln(P(Y=0|X^i))\right]$$
+
+Después de maximizar numéricamente se obtienen los valores aproximados $\beta_0^*$ y $\beta^*$.
+
+## Clasificador Ingenuo Bayesiano
+
+Es un modelo que predice la categoría de una observación $X = (X_1,...,X_p)$ calculando la probabilidad de que pertenezca a cada categoría posible. Se predice que $X$ pertenece a la clase $C_i$ si y sólo si:
+
+$$P(C_i|X) > P(C_j|X)$$
+
+para cada clase $C_j$. Por el teorema de Bayes:
+
+$$P(C_i|X) = \frac{P(X|C_i)P(C_i)}{P(X)}$$
+
+Dado que $P(X)$ no depende de la clase $C_i$, el problema se reduce a maximizar el numerador $P(X|C_i)P(C_i)$.
+
+El nombre "ingenuo" proviene de la hipótesis de independencia condicional de las variables dada la clase:
+
+$$P(X_1,...,X_p|C_i) = \prod_{k=1}^p P(X_k|C_i)$$
+
+Para clasificar a $X$, si hay dos clases $C_1$ y $C_2$, se elige $C_1$ si:
+
+$$P(C_1) \prod_{k=1}^p P(X_k|C_1) > P(C_2) \prod_{k=1}^p P(X_k|C_2)$$
+
+## K Vecinos Más Cercanos
+
+Este método asigna a una observación nueva la clase más común entre sus $K$ puntos más cercanos. Se parte de un conjunto de datos $\{X^i, Y^i\}_{i=1}^n$ donde las variables predictoras suelen ser un vector de $p$ entradas $X^i = (X_1^i, X_2^i,...,X_p^i)$.
+
+A diferencia de los modelos de regresión, K vecinos más cercanos no tiene parámetros explícitos como $\hat{a}$ o $\beta$; está determinado por el conjunto de $n$ datos inicial, la elección de la cantidad de vecinos $k$ y la métrica usada para medir la cercanía.
+
+### Métricas de Distancia
+
+Cuando los datos son números reales se suele utilizar la métrica euclidiana:
+
+$$d(X^i, X^j) = \sqrt{\sum_{k=1}^p (x_k^i - x_k^j)^2}$$
+
+También se utilizan métricas como la de Manhattan o, para datos categóricos, la métrica de Hamming.
+
+### Procedimiento de Clasificación
+
+1. Normalizar los datos cuando sea necesario
+2. Calcular la distancia de la nueva observación $X$ a cada punto: $d_i = d(X, X^i)$
+3. Ordenar las distancias: $d_{(1)} \leq ... \leq d_{(n)}$
+4. Identificar los $k$ vecinos más cercanos
+5. Recuperar los valores $Y^i$ asociados y asignar la clase más frecuente
+
+## Discriminante Lineal de Fisher
+
+El Análisis Discriminante Lineal (LDA, por sus siglas en inglés) es un método estadístico que busca una combinación lineal de características que separe mejor dos o más clases. Fisher propuso maximizar la razón entre la varianza entre clases y la varianza dentro de las clases.
+
+Para dos clases $C_1$ y $C_2$, el discriminante lineal de Fisher proyecta los datos en una dirección $w$ tal que la separación entre las medias proyectadas sea máxima en relación con la varianza dentro de cada clase.
+
+## Máquinas de Vectores de Soporte
+
+Este método clasifica encontrando el hiperplano óptimo que separe diferentes clases con el mayor margen posible.
+
+Un hiperplano es el conjunto de puntos $x \in \mathbb{R}^p$ que satisfacen:
+
+$$\beta_0 + \langle\beta, X\rangle = 0$$
+
+con $\beta = (\beta_1,...,\beta_p)$.
+
+Para los puntos que no están en el hiperplano se cumple:
+
+$$\beta_0 + \langle\beta, X\rangle < 0 \quad \text{o} \quad \beta_0 + \langle\beta, X\rangle > 0$$
+
+Se define el clasificador:
+
+$$f(x) = \text{sign}(\beta_0 + \langle\beta, X\rangle)$$
+
+que asigna $+1$ o $-1$ dependiendo de la posición de $x$ respecto al hiperplano.
+
+### Margen y Optimización
+
+La distancia de un punto a un hiperplano $H$ es:
+
+$$d(H, X^i) = \frac{|\beta_0 + \langle\beta, X^i\rangle|}{||\beta||}$$
+
+El margen del hiperplano se define como:
+
+$$M(H) = \min\{d(H, X^i)\}$$
+
+El hiperplano óptimo maximiza esta distancia mínima. Se busca encontrar $\beta_0$ y $\beta$ tales que:
+
+- Maximizar $M(H)$
+- Sujeto a: $(\beta_0 + \langle\beta, X^i\rangle)Y^i > 0$
+
+### Funciones Kernel
+
+Cuando los datos no son linealmente separables, se usa una función kernel que calcula productos punto en un espacio transformado:
+
+$$K(X, X') = \langle\Phi(X), \Phi(X')\rangle$$
+
+donde $\Phi$ mapea los datos a un espacio de Hilbert de mayor dimensión. El modelo se convierte en:
+
+$$\hat{\beta}_0 + \langle\hat{\beta}, \Phi(X)\rangle$$
+
+**Kernels más utilizados:**
+
+- **Kernel lineal:** $K(X, X') = \langle X, X'\rangle$
+- **Kernel polinomial:** $K(X, X') = (\langle X, X'\rangle + c)^p$
+- **Kernel radial (RBF):** $K(X, X') = \exp(-\gamma||X - X'||^2)$
+- **Kernel sigmoidal:** $K(X, X') = \tanh(k_1\langle X, X'\rangle + k_2)$
+
+# Análisis experimental
+
+El análisis se organiza en dos secciones experimentales complementarias, cada una diseñada para evaluar diferentes aspectos del desempeño de los clasificadores.
+
+## Metodología de Evaluación
+
+Para garantizar la validez de los resultados y obtener estimaciones robustas del desempeño, se implementó la siguiente metodología de validación:
+
+## Protocolo de Validación
+
+- **Partición de datos**: En cada iteración, el conjunto de datos se divide aleatoriamente en 70% para entrenamiento y 30% para prueba, asegurando que los modelos se evalúen en datos no vistos.
+
+- **Repeticiones múltiples**: Se realizan **100 iteraciones independientes** con diferentes particiones aleatorias, lo que permite:
+  - Obtener distribuciones completas del desempeño en lugar de valores puntuales
+  - Cuantificar la variabilidad y estabilidad de cada clasificador
+
+- **Métrica de evaluación**: Se reporta el porcentaje de acierto promedio junto con su desviación estándar, proporcionando una medida tanto de la tendencia central como de la dispersión del desempeño.
+
+## Preprocesamiento
+
+Todas las variables predictoras se normalizan mediante estandarización ($\mu = 0$, $\sigma = 1$) antes del entrenamiento para:
+
+- Garantizar que todas las variables contribuyan equitativamente al modelo
+- Evitar que variables con rangos mayores dominen el cálculo de distancias (especialmente importante en K-nn y SVM)
+- Mejorar la convergencia numérica de los algoritmos de optimización
+
+## Experimentos con Datos Sintéticos
+
+La primera sección experimental utiliza conjuntos de datos sintéticos generados artificialmente con cuatro configuraciones geométricas distintas: círculos concéntricos, cuadrícula, espirales entrelazadas y formas de media luna. Esta aproximación permite:
+
+1. **Evaluar la capacidad de cada clasificador para capturar diferentes estructuras de datos**: Mientras que algunos modelos como la regresión logística están limitados a fronteras de decisión lineales, otros como las SVM con kernel radial pueden modelar relaciones no lineales complejas.
+
+2. **Identificar las fortalezas y limitaciones inherentes de cada método**: Por ejemplo, se espera que los clasificadores lineales (Regresión Logística, LDA, SVM Lineal) tengan un desempeño superior en datos linealmente separables, mientras que modelos más flexibles dominarán en configuraciones no lineales.
+
+3. **Establecer un marco de referencia controlado**: Los datos sintéticos proporcionan un entorno donde se conoce la estructura subyacente verdadera, permitiendo una evaluación objetiva del comportamiento de cada modelo.
+
+4. **Visualizar las fronteras de decisión**: A diferencia de los datos reales multidimensionales, las configuraciones bidimensionales permiten visualizar directamente cómo cada clasificador segmenta el espacio de características.
+
+```{r}
+#| warning: false
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(MASS)
+library(e1071)
+library(class)
+library(gridExtra)
+library(GGally)
+```
+
+### Generación de Datos
+
+Se generaron cuatro configuraciones que representan diferentes desafíos de clasificación:
+
+```{r}
+#| warning: false
+generar_circulos <- function(n = 2000) {
+  r1 <- runif(n/2, 0, 2)
+  theta1 <- runif(n/2, 0, 2*pi)
+  x1 <- r1 * cos(theta1) + rnorm(n/2, 0, 0.1)
+  y1 <- r1 * sin(theta1) + rnorm(n/2, 0, 0.1)
+  
+  r2 <- runif(n/2, 3, 5)
+  theta2 <- runif(n/2, 0, 2*pi)
+  x2 <- r2 * cos(theta2) + rnorm(n/2, 0, 0.1)
+  y2 <- r2 * sin(theta2) + rnorm(n/2, 0, 0.1)
+  
+  data.frame(x = c(x1, x2), y = c(y1, y2), 
+             clase = factor(rep(c("0", "1"), each = n/2)))
+}
+
+generar_cuadricula <- function(n = 2000) {
+  x <- runif(n, -3, 3) + rnorm(n, 0, 0.3)
+  y <- runif(n, -3, 3) + rnorm(n, 0, 0.3)
+  clase <- ifelse((x > 0 & y > 0) | (x < 0 & y < 0), "0", "1")
+  data.frame(x = x, y = y, clase = factor(clase))
+}
+
+generar_espiral <- function(n = 2000) {
+  t1 <- seq(0, 4*pi, length.out = n/2)
+  x1 <- t1 * cos(t1) / (4*pi) * 5 + rnorm(n/2, 0, 0.15)
+  y1 <- t1 * sin(t1) / (4*pi) * 5 + rnorm(n/2, 0, 0.15)
+  
+  t2 <- seq(0, 4*pi, length.out = n/2)
+  x2 <- -t2 * cos(t2) / (4*pi) * 5 + rnorm(n/2, 0, 0.15)
+  y2 <- -t2 * sin(t2) / (4*pi) * 5 + rnorm(n/2, 0, 0.15)
+  
+  data.frame(x = c(x1, x2), y = c(y1, y2), 
+             clase = factor(rep(c("0", "1"), each = n/2)))
+}
+
+generar_lunas <- function(n = 2000) {
+  t1 <- seq(0, pi, length.out = n/2)
+  x1 <- cos(t1) * 2 + rnorm(n/2, 0, 0.15)
+  y1 <- sin(t1) + rnorm(n/2, 0, 0.15)
+  
+  t2 <- seq(0, pi, length.out = n/2)
+  x2 <- 1 - cos(t2) * 2 + rnorm(n/2, 0, 0.15)
+  y2 <- -sin(t2) - 0.5 + rnorm(n/2, 0, 0.15)
+  
+  data.frame(x = c(x1, x2), y = c(y1, y2), 
+             clase = factor(rep(c("0", "1"), each = n/2)))
+}
+```
+
+```{r}
+#| warning: false
+#| fig-width: 12
+#| fig-height: 3.5
+#| label: fig-datos-sinteticos
+#| fig-cap: "Cuatro configuraciones de datos sintéticos para clasificación"
+
+set.seed(123)
+datos_circulos <- generar_circulos(800)
+datos_cuadricula <- generar_cuadricula(800)
+datos_espiral <- generar_espiral(800)
+datos_lunas <- generar_lunas(800)
+
+crear_plot_config <- function(datos, titulo, mostrar_leyenda = FALSE) {
+  p <- ggplot(datos, aes(x = x, y = y, color = clase)) +
+    geom_point(alpha = 0.6, size = 1.5) +
+    scale_color_manual(
+      values = c("0" = "#0066ff", "1" = "#28ad56"),
+      labels = c("Clase 0", "Clase 1"),
+      name = ""
+    ) +
+    labs(title = titulo) +
+    theme_minimal() +
+    theme(axis.title = element_blank(),
+          axis.text = element_blank(),
+          axis.ticks = element_blank(),
+          panel.grid = element_blank(),
+          plot.title = element_text(hjust = 0.5, size = 11))
+  
+  if (mostrar_leyenda) {
+    p <- p + theme(legend.position = "bottom",
+                   legend.text = element_text(size = 9))
+  } else {
+    p <- p + theme(legend.position = "none")
+  }
+  
+  return(p)
+}
+
+grid.arrange(
+  crear_plot_config(datos_circulos, "Círculos Concéntricos"),
+  crear_plot_config(datos_cuadricula, "Cuadrícula"),
+  crear_plot_config(datos_espiral, "Espirales"),
+  crear_plot_config(datos_lunas, "Lunas", mostrar_leyenda = TRUE),
+  ncol = 4
+)
+```
+
+### Proceso Experimental
+
+Para cada configuración se realizaron **100 repeticiones**:
+
+- Generación de 4000 datos
+- Partición: **70% entrenamiento**, **30% prueba**
+- Evaluación con los 8 clasificadores
+- Cálculo de promedios y desviaciones estándar
+
+```{r}
+#| cache: true
+#| warning: false
+
+set.seed(456)
+n_repeticiones <- 100
+n_total_sintetico <- 4000
+n_train_sintetico <- floor(0.70 * n_total_sintetico)
+
+modelos_nombres <- c("Regresión Logística", "Naive Bayes", "LDA", 
+                     "SVM Lineal", "SVM Polinomial", "SVM Radial", 
+                     "SVM Sigmoidal", "K-nn (k=15)")
+
+generadores <- list(
+  "Círculos" = generar_circulos,
+  "Cuadrícula" = generar_cuadricula,
+  "Espiral" = generar_espiral,
+  "Lunas" = generar_lunas
+)
+
+resultados_sinteticos <- list()
+modelos_guardados <- list()
+
+for (config_nombre in names(generadores)) {
+  matriz_config <- matrix(NA, nrow = n_repeticiones, ncol = length(modelos_nombres))
+  colnames(matriz_config) <- modelos_nombres
+  
+  for (i in 1:n_repeticiones) {
+    datos_sinteticos <- generadores[[config_nombre]](n_total_sintetico)
+    datos_sinteticos_scaled <- datos_sinteticos
+    datos_sinteticos_scaled[, 1:2] <- scale(datos_sinteticos[, 1:2])
+    
+    indices_train <- sample(1:nrow(datos_sinteticos_scaled), size = n_train_sintetico)
+    train_data <- datos_sinteticos_scaled[indices_train, ]
+    test_data <- datos_sinteticos_scaled[-indices_train, ]
+    
+    train_x <- train_data[, 1:2]
+    train_y <- train_data$clase
+    test_x <- test_data[, 1:2]
+    test_y <- test_data$clase
+    
+    # Regresión Logística
+    tryCatch({
+      modelo_log <- glm(clase ~ ., data = train_data, family = binomial("logit"))
+      prob_log <- predict(modelo_log, newdata = test_data, type = "response")
+      pred_log <- factor(ifelse(prob_log < 0.5, "0", "1"), levels = c("0", "1"))
+      matriz_config[i, 1] <- sum(pred_log == test_y) / length(test_y) * 100
+      if (i == n_repeticiones) {
+        if (is.null(modelos_guardados[[config_nombre]])) {
+          modelos_guardados[[config_nombre]] <- list()
+        }
+        modelos_guardados[[config_nombre]]$logistica <- modelo_log
+        modelos_guardados[[config_nombre]]$datos <- datos_sinteticos_scaled
+      }
+    }, error = function(e) { matriz_config[i, 1] <- NA })
+    
+    # Naive Bayes
+    tryCatch({
+      modelo_nb <- naiveBayes(clase ~ ., data = train_data)
+      pred_nb <- predict(modelo_nb, newdata = test_data)
+      matriz_config[i, 2] <- sum(pred_nb == test_y) / length(test_y) * 100
+      if (i == n_repeticiones) modelos_guardados[[config_nombre]]$nb <- modelo_nb
+    }, error = function(e) { matriz_config[i, 2] <- NA })
+    
+    # LDA
+    tryCatch({
+      modelo_lda <- lda(clase ~ ., data = train_data)
+      pred_lda <- predict(modelo_lda, newdata = test_data)$class
+      matriz_config[i, 3] <- sum(pred_lda == test_y) / length(test_y) * 100
+      if (i == n_repeticiones) modelos_guardados[[config_nombre]]$lda <- modelo_lda
+    }, error = function(e) { matriz_config[i, 3] <- NA })
+    
+    # SVM Lineal
+    tryCatch({
+      modelo_svm_lin <- svm(clase ~ ., data = train_data, kernel = "linear", scale = FALSE)
+      pred_svm_lin <- predict(modelo_svm_lin, newdata = test_data)
+      matriz_config[i, 4] <- sum(pred_svm_lin == test_y) / length(test_y) * 100
+      if (i == n_repeticiones) modelos_guardados[[config_nombre]]$svm_lin <- modelo_svm_lin
+    }, error = function(e) { matriz_config[i, 4] <- NA })
+    
+    # SVM Polinomial
+    tryCatch({
+      modelo_svm_poly <- svm(clase ~ ., data = train_data, kernel = "polynomial", degree = 2, scale = FALSE)
+      pred_svm_poly <- predict(modelo_svm_poly, newdata = test_data)
+      matriz_config[i, 5] <- sum(pred_svm_poly == test_y) / length(test_y) * 100
+      if (i == n_repeticiones) modelos_guardados[[config_nombre]]$svm_poly <- modelo_svm_poly
+    }, error = function(e) { matriz_config[i, 5] <- NA })
+    
+    # SVM Radial
+    tryCatch({
+      modelo_svm_rad <- svm(clase ~ ., data = train_data, kernel = "radial", scale = FALSE)
+      pred_svm_rad <- predict(modelo_svm_rad, newdata = test_data)
+      matriz_config[i, 6] <- sum(pred_svm_rad == test_y) / length(test_y) * 100
+      if (i == n_repeticiones) modelos_guardados[[config_nombre]]$svm_rad <- modelo_svm_rad
+    }, error = function(e) { matriz_config[i, 6] <- NA })
+    
+    # SVM Sigmoidal
+    tryCatch({
+      modelo_svm_sig <- svm(clase ~ ., data = train_data, kernel = "sigmoid", scale = FALSE)
+      pred_svm_sig <- predict(modelo_svm_sig, newdata = test_data)
+      matriz_config[i, 7] <- sum(pred_svm_sig == test_y) / length(test_y) * 100
+      if (i == n_repeticiones) modelos_guardados[[config_nombre]]$svm_sig <- modelo_svm_sig
+    }, error = function(e) { matriz_config[i, 7] <- NA })
+    
+    # K-NN
+    tryCatch({
+      pred_knn <- knn(train = train_x, test = test_x, cl = train_y, k = 15)
+      matriz_config[i, 8] <- sum(pred_knn == test_y) / length(test_y) * 100
+      if (i == n_repeticiones) {
+        modelos_guardados[[config_nombre]]$knn_train_x <- train_x
+        modelos_guardados[[config_nombre]]$knn_train_y <- train_y
+      }
+    }, error = function(e) { matriz_config[i, 8] <- NA })
+  }
+  
+  resultados_sinteticos[[config_nombre]] <- matriz_config
+}
+```
+
+### Resultados con Datos Sintéticos
+
+```{r}
+#| warning: false
+#| label: tbl-sinteticos
+#| tbl-cap: "Comparación de clasificadores en datos sintéticos (Promedio ± DE de 100 iteraciones)"
+
+tabla_sinteticos <- data.frame()
+
+for (config_nombre in names(resultados_sinteticos)) {
+  matriz <- resultados_sinteticos[[config_nombre]]
+  promedios <- apply(matriz, 2, mean, na.rm = TRUE)
+  desv_std <- apply(matriz, 2, sd, na.rm = TRUE)
+  
+  temp_df <- data.frame(
+    Configuración = config_nombre,
+    Modelo = names(promedios),
+    Promedio = round(promedios, 2),
+    Desv_Std = round(desv_std, 2)
+  )
+  tabla_sinteticos <- rbind(tabla_sinteticos, temp_df)
+}
+
+tabla_sinteticos_wide <- tabla_sinteticos %>%
+  mutate(Resultado = paste0(Promedio, " (±", Desv_Std, ")")) %>%
+  dplyr::select(Configuración, Modelo, Resultado) %>%
+  tidyr::pivot_wider(names_from = Configuración, values_from = Resultado)
+
+knitr::kable(tabla_sinteticos_wide, booktabs = TRUE, align = c("l", rep("r", 4)))
+```
+
+Los resultados evidencian la incapacidad estructural de los clasificadores lineales (Regresión Logística, LDA y SVM Lineal) para resolver problemas con fronteras de decisión no convexas o anidadas (como espirales o círculos). Su desempeño, cercano al azar (50%) en estas configuraciones, confirma que un hiperplano simple no puede segmentar configuraciones complejas. Por el contrario, K-nn y SVM con kernel Radial lograron capturar la estructura local de los datos, adaptándose a las curvaturas de las fronteras de decisión.
+
+A continuación se mostrarán las visualizaciones correspondientes a estos resultados.
+
+```{r}
+#| warning: false
+#| fig-width: 10
+#| fig-height: 6
+#| label: fig-heatmap-sinteticos
+#| fig-cap: "Mapa de calor del desempeño de clasificadores por configuración"
+
+df_heatmap <- tabla_sinteticos %>%
+  dplyr::select(Configuración, Modelo, Promedio)
+
+df_heatmap$Modelo <- factor(df_heatmap$Modelo, 
+                             levels = rev(modelos_nombres))
+
+ggplot(df_heatmap, aes(x = Configuración, y = Modelo, fill = Promedio)) +
+  geom_tile(color = "white", size = 1) +
+  geom_text(aes(label = round(Promedio, 1)), color = "white", 
+            fontface = "bold", size = 4) +
+  scale_fill_gradient(low = "#bc2919ff", high = "#28ad56",
+                      name = "Acierto Promedio (%)") +
+  labs(title = "Desempeño de Clasificadores en Datos Sintéticos",
+       x = "", y = "") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 0, hjust = 0.5),
+        axis.text.y = element_text(size = 10),
+        panel.grid = element_blank(),
+        plot.title = element_text(hjust = 0.5, face = "bold", size = 13))
+```
+
+De este mapa de calor se puede resaltar que la configuración más difícil de clasificar fue la espiral y que el clasificador que mostró un muy buen desempeño para todas las configuraciones fue el K-nn.
+
+### Visualización de Fronteras de Decisión
+
+```{r}
+#| warning: false
+#| fig-width: 14
+#| fig-height: 14
+#| label: fig-fronteras-decision
+#| fig-cap: "Fronteras de decisión de los 8 clasificadores en las 4 configuraciones sintéticas"
+
+visualizar_fronteras <- function(modelos, config_nombre) {
+  datos_scaled <- modelos$datos
+  
+  x_range <- seq(min(datos_scaled$x) - 0.5, max(datos_scaled$x) + 0.5, length.out = 150)
+  y_range <- seq(min(datos_scaled$y) - 0.5, max(datos_scaled$y) + 0.5, length.out = 150)
+  grid <- expand.grid(x = x_range, y = y_range)
+  
+  plots <- list()
+  
+  crear_plot_base <- function(grid, datos, titulo) {
+    ggplot() +
+      geom_tile(data = grid, aes(x = x, y = y, fill = clase_pred), alpha = 0.25) +
+      geom_point(data = datos, aes(x = x, y = y, color = clase), 
+                 size = 0.5, alpha = 0.5, shape = 16) +
+      scale_fill_manual(
+        values = c("0" = "#0066ff", "1" = "#28ad56"),
+        labels = c("Clase 0", "Clase 1"),
+        name = "Predicción"
+      ) +
+      scale_color_manual(
+        values = c("0" = "#0066ff", "1" = "#28ad56"),
+        labels = c("Clase 0", "Clase 1"),
+        name = "Real"
+      ) +
+      labs(title = titulo) +
+      theme_minimal() +
+      theme(legend.position = "none",
+            axis.title = element_blank(),
+            axis.text = element_blank(),
+            axis.ticks = element_blank(),
+            panel.grid = element_blank(),
+            plot.title = element_text(size = 9, hjust = 0.5))
+  }
+  
+  # Regresión Logística
+  tryCatch({
+    grid$pred <- predict(modelos$logistica, newdata = grid, type = "response")
+    grid$clase_pred <- factor(ifelse(grid$pred < 0.5, "0", "1"))
+    plots[[1]] <- crear_plot_base(grid, datos_scaled, "Logística")
+  }, error = function(e) plots[[1]] <- ggplot() + theme_void())
+  
+  # Naive Bayes
+  tryCatch({
+    grid$clase_pred <- predict(modelos$nb, newdata = grid)
+    plots[[2]] <- crear_plot_base(grid, datos_scaled, "Naive Bayes")
+  }, error = function(e) plots[[2]] <- ggplot() + theme_void())
+  
+  # LDA
+  tryCatch({
+    grid$clase_pred <- predict(modelos$lda, newdata = grid)$class
+    plots[[3]] <- crear_plot_base(grid, datos_scaled, "LDA")
+  }, error = function(e) plots[[3]] <- ggplot() + theme_void())
+  
+  # SVM Lineal
+  tryCatch({
+    grid$clase_pred <- predict(modelos$svm_lin, newdata = grid)
+    plots[[4]] <- crear_plot_base(grid, datos_scaled, "SVM Lineal")
+  }, error = function(e) plots[[4]] <- ggplot() + theme_void())
+  
+  # SVM Polinomial
+  tryCatch({
+    grid$clase_pred <- predict(modelos$svm_poly, newdata = grid)
+    plots[[5]] <- crear_plot_base(grid, datos_scaled, "SVM Polinomial")
+  }, error = function(e) plots[[5]] <- ggplot() + theme_void())
+  
+  # SVM Radial
+  tryCatch({
+    grid$clase_pred <- predict(modelos$svm_rad, newdata = grid)
+    plots[[6]] <- crear_plot_base(grid, datos_scaled, "SVM Radial")
+  }, error = function(e) plots[[6]] <- ggplot() + theme_void())
+  
+  # SVM Sigmoidal
+  tryCatch({
+    grid$clase_pred <- predict(modelos$svm_sig, newdata = grid)
+    plots[[7]] <- crear_plot_base(grid, datos_scaled, "SVM Sigmoidal")
+  }, error = function(e) plots[[7]] <- ggplot() + theme_void())
+  
+  # K-NN
+  tryCatch({
+    grid$clase_pred <- knn(train = modelos$knn_train_x, 
+                          test = grid[, c("x", "y")], 
+                          cl = modelos$knn_train_y, k = 15)
+    plots[[8]] <- crear_plot_base(grid, datos_scaled, "K-nn (k=15)")
+  }, error = function(e) plots[[8]] <- ggplot() + theme_void())
+  
+  return(plots)
+}
+
+# Generar visualizaciones
+plots_circulos <- visualizar_fronteras(modelos_guardados[["Círculos"]], "Círculos")
+plots_cuadricula <- visualizar_fronteras(modelos_guardados[["Cuadrícula"]], "Cuadrícula")
+plots_espiral <- visualizar_fronteras(modelos_guardados[["Espiral"]], "Espiral")
+plots_lunas <- visualizar_fronteras(modelos_guardados[["Lunas"]], "Lunas")
+
+# Crear títulos para cada fila
+crear_titulo <- function(texto) {
+  ggplot() + 
+    annotate("text", x = 0.5, y = 0.5, label = texto, 
+             size = 5, fontface = "bold") +
+    theme_void()
+}
+
+# Crear una leyenda compartida
+leyenda_fronteras <- ggplot() +
+  geom_point(aes(x = 1, y = 1, color = "Clase 0"), size = 3) +
+  geom_point(aes(x = 1, y = 2, color = "Clase 1"), size = 3) +
+  scale_color_manual(
+    values = c("Clase 0" = "#0066ff", "Clase 1" = "#28ad56"),
+    name = "Clases"
+  ) +
+  theme_void() +
+  theme(legend.position = "bottom",
+        legend.title = element_text(face = "bold", size = 10),
+        legend.text = element_text(size = 9))
+
+# Extraer solo la leyenda
+get_legend <- function(p) {
+  tmp <- ggplot_gtable(ggplot_build(p))
+  leg <- which(sapply(tmp$grobs, function(x) x$name) == "guide-box")
+  legend <- tmp$grobs[[leg]]
+  return(legend)
+}
+
+legend_frontera <- get_legend(leyenda_fronteras)
+
+# Combinar todo
+grid.arrange(
+  arrangeGrob(
+    crear_titulo("CÍRCULOS"), plots_circulos[[1]], plots_circulos[[2]], plots_circulos[[3]], 
+    plots_circulos[[4]], plots_circulos[[5]], plots_circulos[[6]], plots_circulos[[7]], plots_circulos[[8]],
+    
+    crear_titulo("CUADRÍCULA"), plots_cuadricula[[1]], plots_cuadricula[[2]], plots_cuadricula[[3]], 
+    plots_cuadricula[[4]], plots_cuadricula[[5]], plots_cuadricula[[6]], plots_cuadricula[[7]], plots_cuadricula[[8]],
+    
+    crear_titulo("ESPIRAL"), plots_espiral[[1]], plots_espiral[[2]], plots_espiral[[3]], 
+    plots_espiral[[4]], plots_espiral[[5]], plots_espiral[[6]], plots_espiral[[7]], plots_espiral[[8]],
+    
+    crear_titulo("LUNAS"), plots_lunas[[1]], plots_lunas[[2]], plots_lunas[[3]], 
+    plots_lunas[[4]], plots_lunas[[5]], plots_lunas[[6]], plots_lunas[[7]], plots_lunas[[8]],
+    
+    ncol = 9, widths = c(1, rep(1.2, 8))
+  ),
+  legend_frontera,
+  ncol = 1,
+  heights = c(10, 0.3)
+)
+```
+
+### Comparaciones Detalladas de Desempeño
+
+```{r}
+#| warning: false
+#| fig-width: 12
+#| fig-height: 7
+#| label: fig-barras-agrupadas-sinteticos
+#| fig-cap: "Comparación directa del desempeño de clasificadores por configuración sintética"
+
+df_barras <- tabla_sinteticos %>%
+  mutate(Modelo = factor(Modelo, levels = modelos_nombres))
+
+ggplot(df_barras, aes(x = Configuración, y = Promedio, fill = Modelo)) +
+  geom_col(position = position_dodge(width = 0.85), width = 0.8, alpha = 0.85) +
+  geom_errorbar(aes(ymin = Promedio - Desv_Std, ymax = Promedio + Desv_Std),
+                position = position_dodge(width = 0.85),
+                width = 0.25, size = 0.4) +
+  scale_fill_manual(
+    values = c(
+      "Regresión Logística" = "#0066ff",
+      "Naive Bayes" = "#9b59b6",
+      "LDA" = "#3498db",
+      "SVM Lineal" = "#1abc9c",
+      "SVM Polinomial" = "#28ad56",
+      "SVM Radial" = "#f39c12",
+      "SVM Sigmoidal" = "#e67e22",
+      "K-nn (k=15)" = "#bc2919ff"
+    ),
+    name = "Clasificador"
+  ) +
+  labs(title = "Desempeño de Clasificadores por Configuración Sintética",
+       subtitle = "Barras de error muestran ± 1 desviación estándar",
+       x = "Configuración de Datos",
+       y = "Acierto Promedio (%)") +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 13, hjust = 0.5),
+    plot.subtitle = element_text(size = 10, hjust = 0.5),
+    legend.position = "right",
+    legend.title = element_text(face = "bold", size = 10),
+    axis.text.x = element_text(size = 11, face = "bold"),
+    axis.text.y = element_text(size = 10),
+    panel.grid.major.x = element_blank()
+  ) +
+  scale_y_continuous(limits = c(0, 105), breaks = seq(0, 100, 20))
+```
+
+```{r}
+#| warning: false
+#| fig-width: 14
+#| fig-height: 8
+#| label: fig-boxplots-sinteticos
+#| fig-cap: "Distribución completa del acierto en 100 repeticiones por configuración"
+
+# Preparar datos en formato largo
+df_boxplots <- data.frame()
+
+for (config_nombre in names(resultados_sinteticos)) {
+  matriz <- resultados_sinteticos[[config_nombre]]
+  
+  for (modelo in colnames(matriz)) {
+    df_boxplots <- rbind(
+      df_boxplots,
+      data.frame(
+        Configuracion = config_nombre,
+        Modelo = modelo,
+        Accuracy = matriz[, modelo]
+      )
+    )
+  }
+}
+
+df_boxplots$Modelo <- factor(df_boxplots$Modelo, levels = modelos_nombres)
+df_boxplots$Configuracion <- factor(df_boxplots$Configuracion, 
+                                    levels = c("Círculos", "Cuadrícula", "Espiral", "Lunas"))
+
+ggplot(df_boxplots, aes(x = Modelo, y = Accuracy, fill = Modelo)) +
+  geom_boxplot(alpha = 0.7, outlier.shape = 21, outlier.size = 1.5) +
+  stat_summary(fun = mean, geom = "point", shape = 23, size = 3, 
+               fill = "white", color = "black") +
+  facet_wrap(~ Configuracion, ncol = 2, scales = "free_y") +
+  scale_fill_manual(
+    values = c(
+      "Regresión Logística" = "#0066ff",
+      "Naive Bayes" = "#9b59b6",
+      "LDA" = "#3498db",
+      "SVM Lineal" = "#1abc9c",
+      "SVM Polinomial" = "#28ad56",
+      "SVM Radial" = "#f39c12",
+      "SVM Sigmoidal" = "#e67e22",
+      "K-nn (k=15)" = "#bc2919ff"
+    ),
+    name = "Clasificador"
+  ) +
+  labs(title = "Distribución del Desempeño en Datos Sintéticos (100 Repeticiones)",
+       subtitle = "Cajas: cuartiles | Rombo blanco: media | Puntos: outliers",
+       x = "",
+       y = "Acierto (%)") +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 13, hjust = 0.5),
+    plot.subtitle = element_text(size = 10, hjust = 0.5),
+    legend.position = "none",
+    axis.text.x = element_text(angle = 45, hjust = 1, size = 9),
+    axis.text.y = element_text(size = 10),
+    strip.text = element_text(face = "bold", size = 11),
+    panel.grid.major.x = element_blank()
+  )
+```
+
+## Experimentos con Datos Reales
+
+La segunda sección experimental aborda el problema práctico de predicción de riesgo crediticio utilizando datos reales de *LendingClub*, una plataforma de préstamos peer-to-peer de Estados Unidos. El objetivo es predecir si un préstamo será pagado completamente (`not.fully.paid = 0`) o si el solicitante incumplirá con sus obligaciones (`not.fully.paid = 1`).
+
+El conjunto de datos incluye trece características (columnas), de las cuales se han propuesto como variables predictoras inicialmente las siguientes:
+
+- **fico**: Puntaje crediticio FICO, un indicador estándar estadounidense de la solvencia crediticia del solicitante (rango típico: 300-850), análogo al puntaje de Buró de Crédito en México.
+- **int.rate**: Tasa de interés asignada al préstamo, que refleja el riesgo percibido por el prestamista.
+- **installment**: Monto de la cuota mensual del préstamo.
+- **log.annual.inc**: Logaritmo del ingreso anual del solicitante, transformado para estabilizar la varianza.
+- **dti**: Ratio deuda-ingreso (debt-to-income), que mide la proporción del ingreso comprometido en pagos de deuda.
+- **revol.util**: Tasa de utilización del crédito revolvente, indicador del uso de líneas de crédito existentes.
+- **inq.last.6mths**: Número de consultas crediticias en los últimos 6 meses, señal potencial de dificultades financieras.
+- **delinq.2yrs**: Número de incumplimientos en los últimos 2 años, historial directo de comportamiento de pago.
+
+### Carga y Preparación de Datos
+
+```{r}
+#| warning: false
+datos <- read.csv("data/raw_data/loan_data.csv")
+y <- factor(datos$not.fully.paid)
+
+variables_predictoras <- c("fico", "installment", 
+                          "log.annual.inc", "dti", "revol.util", 
+                          "inq.last.6mths", "delinq.2yrs")
+
+X <- datos[, variables_predictoras]
+X_scaled <- scale(X)
+datos_modelo <- data.frame(X_scaled, clase = y)
+```
+
+```{r}
+#| warning: false
+#| label: tbl-distribucion-clases
+#| tbl-cap: "Distribución de la variable objetivo"
+
+tabla_clases <- table(y)
+prop_clases <- prop.table(tabla_clases)
+
+df_clases <- data.frame(
+  Clase = c("0 (Pagado completamente)", "1 (No pagado completamente)"),
+  Frecuencia = as.numeric(tabla_clases),
+  Porcentaje = paste0(round(prop_clases * 100, 2), "%")
+)
+
+knitr::kable(df_clases, align = c("l", "r", "r"), booktabs = TRUE)
+```
+
+### Análisis de Variables Predictoras
+
+```{r}
+#| warning: false
+#| fig-width: 14
+#| fig-height: 10
+#| label: fig-scatter-pares-completo
+#| fig-cap: "Matriz de correlación y distribución de las 8 variables predictoras"
+
+# Todas las variables predictoras
+datos_viz_completo <- datos[, c("fico", "installment", "int.rate",
+                          "log.annual.inc", "dti", "revol.util", 
+                          "inq.last.6mths", "delinq.2yrs", "not.fully.paid")]
+datos_viz_completo$Estado <- factor(datos_viz_completo$not.fully.paid, 
+                                    levels = c(0, 1),
+                                    labels = c("Pagado", "No Pagado"))
+
+ggpairs(datos_viz_completo, 
+        columns = 1:8,
+        mapping = aes(color = Estado, alpha = 0.4),
+        lower = list(continuous = wrap("points", size = 0.3)),
+        diag = list(continuous = wrap("densityDiag", alpha = 0.5)),
+        upper = list(continuous = wrap("cor", size = 2.5)),
+        legend = 1) +
+  scale_color_manual(
+    values = c("Pagado" = "#0066ff", "No Pagado" = "#28ad56"),
+    name = "Estado del Préstamo"
+  ) +
+  scale_fill_manual(
+    values = c("Pagado" = "#0066ff", "No Pagado" = "#28ad56"),
+    name = "Estado del Préstamo"
+  ) +
+  labs(title = "Matriz de Correlación y Distribución de Variables Predictoras (Completa)") +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", size = 13, hjust = 0.5),
+        legend.position = "bottom",
+        legend.title = element_text(face = "bold"),
+        strip.text = element_text(size = 7))
+```
+
+De este análisis se puede observar que el puntaje crediticio (FICO) está inversamente correlacionado con la tasa de interés crediticia, que es lo que se esperaría que sucediera, pues están causalmente relacionadas: a peor calificación crediticia, mayores son las tasas de interés ofrecidas a los usuarios. Así, dada la fuerte colinealidad inversa detectada entre el puntaje FICO y la tasa de interés, se excluyó esta última para reducir la redundancia y evitar problemas de varianza en los estimadores de modelos sensibles como la Regresión Logística.
+
+Análogamente, se observa que el monto de la cuota mensual (installment) está correlacionado directamente con el ingreso anual (logaritmo del ingreso anual); sin embargo, la correlación es menor a 0.5, por lo que no se excluirá del análisis.
+
+```{r}
+#| cache: true
+#| warning: false
+
+set.seed(123)
+n_repeticiones <- 100
+prop_entrenamiento <- 0.70
+n_total <- nrow(datos_modelo)
+n_train <- floor(prop_entrenamiento * n_total)
+
+matriz_resultados <- matrix(NA, nrow = n_repeticiones, ncol = length(modelos_nombres))
+colnames(matriz_resultados) <- modelos_nombres
+
+for (i in 1:n_repeticiones) {
+  indices_train <- sample(1:n_total, size = n_train)
+  train_data <- datos_modelo[indices_train, ]
+  test_data <- datos_modelo[-indices_train, ]
+  
+  train_x <- train_data[, -ncol(train_data)]
+  train_y <- train_data$clase
+  test_x <- test_data[, -ncol(test_data)]
+  test_y <- test_data$clase
+  
+  # Regresión Logística
+  modelo_log <- glm(clase ~ ., data = train_data, family = binomial("logit"))
+  prob_log <- predict(modelo_log, newdata = test_data, type = "response")
+  pred_log <- factor(ifelse(prob_log < 0.5, "0", "1"), levels = c("0", "1"))
+  matriz_resultados[i, 1] <- sum(pred_log == test_y) / length(test_y) * 100
+  
+  # Naive Bayes
+  modelo_nb <- naiveBayes(clase ~ ., data = train_data)
+  pred_nb <- predict(modelo_nb, newdata = test_data)
+  matriz_resultados[i, 2] <- sum(pred_nb == test_y) / length(test_y) * 100
+  
+  # LDA
+  modelo_lda <- lda(clase ~ ., data = train_data)
+  pred_lda <- predict(modelo_lda, newdata = test_data)$class
+  matriz_resultados[i, 3] <- sum(pred_lda == test_y) / length(test_y) * 100
+  
+  # SVM Lineal
+  modelo_svm_lin <- svm(clase ~ ., data = train_data, kernel = "linear", scale = FALSE)
+  pred_svm_lin <- predict(modelo_svm_lin, newdata = test_data)
+  matriz_resultados[i, 4] <- sum(pred_svm_lin == test_y) / length(test_y) * 100
+  
+  # SVM Polinomial
+  modelo_svm_poly <- svm(clase ~ ., data = train_data, kernel = "polynomial", 
+                         degree = 2, scale = FALSE)
+  pred_svm_poly <- predict(modelo_svm_poly, newdata = test_data)
+  matriz_resultados[i, 5] <- sum(pred_svm_poly == test_y) / length(test_y) * 100
+  
+  # SVM Radial
+  modelo_svm_rad <- svm(clase ~ ., data = train_data, kernel = "radial", scale = FALSE)
+  pred_svm_rad <- predict(modelo_svm_rad, newdata = test_data)
+  matriz_resultados[i, 6] <- sum(pred_svm_rad == test_y) / length(test_y) * 100
+  
+  # SVM Sigmoidal
+  modelo_svm_sig <- svm(clase ~ ., data = train_data, kernel = "sigmoid", scale = FALSE)
+  pred_svm_sig <- predict(modelo_svm_sig, newdata = test_data)
+  matriz_resultados[i, 7] <- sum(pred_svm_sig == test_y) / length(test_y) * 100
+  
+  # K-NN
+  pred_knn <- knn(train = train_x, test = test_x, cl = train_y, k = 15)
+  matriz_resultados[i, 8] <- sum(pred_knn == test_y) / length(test_y) * 100
+}
+```
+
+### Resultados con Datos Reales
+
+```{r}
+#| warning: false
+#| label: tbl-comparativa-reales
+#| tbl-cap: "Comparación de clasificadores en datos reales (100 repeticiones)"
+
+df_resultados <- as.data.frame(matriz_resultados)
+
+tabla_final <- data.frame(
+  Modelo = colnames(df_resultados),
+  Promedio = apply(df_resultados, 2, mean),
+  Desv_Std = apply(df_resultados, 2, sd),
+  Minimo = apply(df_resultados, 2, min),
+  Maximo = apply(df_resultados, 2, max)
+)
+
+tabla_final <- tabla_final[order(-tabla_final$Promedio), ]
+rownames(tabla_final) <- NULL
+tabla_final[, -1] <- round(tabla_final[, -1], 2)
+
+knitr::kable(tabla_final, booktabs = TRUE)
+```
+
+### Visualización de Resultados
+
+```{r}
+#| warning: false
+#| fig-width: 12
+#| fig-height: 6
+#| label: fig-comparacion-rango
+#| fig-cap: "Rango de desempeño (mínimo-máximo) de cada clasificador"
+
+# Preparar datos para el gráfico de rangos
+tabla_rangos <- tabla_final %>%
+  mutate(Modelo = factor(Modelo, levels = Modelo))
+
+ggplot(tabla_rangos, aes(y = Modelo)) +
+  # Línea del rango completo
+  geom_segment(aes(x = Minimo, xend = Maximo, yend = Modelo),
+               size = 1.5, alpha = 0.3, color = "gray50") +
+  # Intervalo de confianza (media ± SD)
+  geom_segment(aes(x = Promedio - Desv_Std, xend = Promedio + Desv_Std, yend = Modelo,
+                   color = Modelo),
+               size = 3, alpha = 0.7) +
+  # Punto de la media
+  geom_point(aes(x = Promedio, color = Modelo), size = 5, shape = 18) +
+  # Puntos de mínimo y máximo
+  geom_point(aes(x = Minimo), size = 3, shape = 124, color = "black") +
+  geom_point(aes(x = Maximo), size = 3, shape = 124, color = "black") +
+  # Etiquetas de valores
+  geom_text(aes(x = Promedio, label = round(Promedio, 1)),
+            vjust = -1.2, size = 3.5, fontface = "bold") +
+  scale_color_manual(
+    values = c(
+      "Regresión Logística" = "#0066ff",
+      "Naive Bayes" = "#9b59b6",
+      "LDA" = "#3498db",
+      "SVM Lineal" = "#1abc9c",
+      "SVM Polinomial" = "#28ad56",
+      "SVM Radial" = "#f39c12",
+      "SVM Sigmoidal" = "#e67e22",
+      "K-nn (k=15)" = "#bc2919ff"
+    ),
+    name = "Clasificador"
+  ) +
+  labs(title = "Rango de Variabilidad del Acierto por Clasificador",
+       subtitle = "Línea gruesa: media ± SD | Línea delgada: rango mín-máx | Diamante: media",
+       x = "Porcentaje de Acierto (%)",
+       y = "") +
+  theme_minimal() +
+  theme(legend.position = "right",
+        plot.title = element_text(face = "bold", size = 13, hjust = 0.5),
+        plot.subtitle = element_text(size = 9, hjust = 0.5),
+        axis.text.y = element_text(size = 11, face = "bold"),
+        axis.text.x = element_text(size = 10),
+        legend.title = element_text(face = "bold"),
+        panel.grid.major.y = element_blank())
+```
+
+```{r}
+#| warning: false
+#| fig-width: 10
+#| fig-height: 6
+#| label: fig-convergencia-reales
+#| fig-cap: "Convergencia del acierto promedio con el número de repeticiones"
+
+# Calcular acierto acumulado
+df_convergencia <- data.frame()
+
+for (modelo in colnames(matriz_resultados)) {
+  accuracy_acum <- cumsum(matriz_resultados[, modelo]) / (1:n_repeticiones)
+  df_convergencia <- rbind(
+    df_convergencia,
+    data.frame(
+      Repeticion = 1:n_repeticiones,
+      Accuracy = accuracy_acum,
+      Modelo = modelo
+    )
+  )
+}
+
+df_convergencia$Modelo <- factor(df_convergencia$Modelo,
+                                 levels = tabla_final$Modelo)
+
+ggplot(df_convergencia, aes(x = Repeticion, y = Accuracy, color = Modelo)) +
+  geom_line(size = 1, alpha = 0.8) +
+  scale_color_manual(
+    values = c(
+      "Regresión Logística" = "#0066ff",
+      "Naive Bayes" = "#9b59b6",
+      "LDA" = "#3498db",
+      "SVM Lineal" = "#1abc9c",
+      "SVM Polinomial" = "#28ad56",
+      "SVM Radial" = "#f39c12",
+      "SVM Sigmoidal" = "#e67e22",
+      "K-nn (k=15)" = "#bc2919ff"
+    ),
+    name = "Clasificador"
+  ) +
+  labs(title = "Convergencia del Acierto Promedio",
+       subtitle = "Estabilización de las métricas con el número de repeticiones",
+       x = "Número de Repeticiones",
+       y = "Acierto Promedio Acumulado (%)") +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", size = 13, hjust = 0.5),
+        plot.subtitle = element_text(size = 10, hjust = 0.5),
+        legend.position = "right",
+        legend.title = element_text(face = "bold"))
+```
+
+# Conclusiones
+
+## Datos Sintéticos
+
+Los experimentos revelan que el desempeño depende fuertemente de la geometría de los datos. SVM con kernel radial y polinomial destaca en configuraciones no lineales como círculos y espirales, mientras que clasificadores lineales funcionan mejor en datos con separación más simple. Un dato a considerar fue que el SVM polinomial se realizó con grado 2 pues era el que mostraba mejor desempeño, con menor tiempo de cómputo. Se observó un incremento notable en tiempo y recursos computacionales cuando se incrementó el grado de la función kernel.
+
+Por otro lado, SVM con kernel sigmoidal fue el que peor desempeño tuvo de manera constante en todas las configuraciones, por lo que sería un buen tema de estudio analizar bajo qué condiciones en los datos, éste mejora su porcentaje de acierto.
+
+## Datos Reales
+
+```{r}
+#| warning: false
+#| include: false
+cat("Mejor clasificador:", tabla_final$Modelo[1], "\n")
+cat("Acierto promedio:", round(tabla_final$Promedio[1], 2), "%\n")
+cat("Desviación estándar:", round(tabla_final$Desv_Std[1], 2), "%\n\n")
+
+cat("Top 3 clasificadores:\n")
+for (i in 1:min(3, nrow(tabla_final))) {
+  cat(i, ".", tabla_final$Modelo[i], 
+      "- Promedio:", round(tabla_final$Promedio[i], 2), "%",
+      "(±", round(tabla_final$Desv_Std[i], 2), "%)\n")
+}
+```
+
+Se observa una convergencia en el desempeño de la mayoría de los modelos en torno al 84%. Es importante notar que este valor es extremadamente cercano a la distribución de la clase mayoritaria (83.99% de créditos pagados). Esto sugiere que, dada la complejidad de las variables seleccionadas, los clasificadores tienden a favorecer la clase mayoritaria para minimizar el error global. Aunque el porcentaje de acierto es alto, la dificultad para superar este umbral indica que las clases no son fácilmente separables linealmente en el espacio de características actual.
+
+Considerando que la diferencia de desempeño entre modelos complejos (SVM Radial) y modelos más simples (Regresión Logística/LDA) es marginal en los datos reales (<1%), se recomienda optar por modelos lineales o Regresión Logística para una implementación productiva. Estos ofrecen mayor interpretabilidad y menor costo computacional.
+
+Finalmente, otro punto a notar es que, así como en los datos sintéticos, también el modelo con peor desempeño general fue el SVM con kernel sigmoidal, por lo que sigue siendo relevante identificar qué posibles casos de uso tiene este kernel en un clasificador SVM y analizar a detalle qué condiciones son necesarias para poder aplicar este modelo y obtener mejores resultados.
+
+# Referencias
+
+- Hastie, T., Tibshirani, R., & Friedman, J. (2009). *The Elements of Statistical Learning*. Springer.
+- Bishop, C. M. (2006). *Pattern Recognition and Machine Learning*. Springer.
+- Hastie, T., Tibshirani, R., James, G & Witten, D. (2013). *An Introduction to Statistical Learning*. Springer.

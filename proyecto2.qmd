@@ -1,0 +1,1805 @@
+---
+title: "Estadística Computacional"
+subtitle: "Proyecto 2: Análisis e implementación de modelos de aprendizaje estadístico no supervisados aplicados al análisis de riesgo crediticio"
+lang: es-MX
+authors:
+  - name: Angel Contreras Espinosa
+    affiliation: Universidad Veracruzana
+    email: zS23022169@estudiantes.uv.mx
+    roles: writing
+  - name: Saúl Sandoval Pérez
+    affiliation: Universidad Veracruzana
+    email: zS23014559@estudiantes.uv.mx
+execute: 
+  echo: false
+  warning: false
+format:
+  html:
+    toc: true
+    cols: 1
+    section-numbering: "1.1."
+abstract: |
+  Este estudio constituye la contraparte no supervisada del análisis de clasificadores supervisados. Se exploran cuatro técnicas fundamentales de aprendizaje no supervisado: Análisis de Componentes Principales (PCA), Análisis de Componentes Independientes (ICA), Agrupamiento K-Medias y Modelos de Mezcla de Gaussianas (GMM). La primera sección experimental utiliza datos sintéticos con las mismas configuraciones geométricas del estudio supervisado (círculos concéntricos, cuadrícula, espirales y lunas) para evaluar la capacidad de cada método de descubrir estructuras latentes sin etiquetas. La segunda sección aplica estos métodos al conjunto de datos de *LendingClub*, buscando patrones naturales en el comportamiento crediticio y comparando los agrupamientos descubiertos con las etiquetas reales de incumplimiento. Se evalúa el desempeño mediante el porcentaje de acierto en clasificación y análisis de variabilidad explicada, siguiendo 100 iteraciones con diferentes inicializaciones aleatorias.
+keywords:
+  - Aprendizaje No Supervisado
+  - PCA
+  - ICA
+  - K-Medias
+  - Mezcla de Gaussianas
+  - Riesgo Crediticio
+---
+
+# Introducción
+
+El aprendizaje estadístico no supervisado representa un paradigma complementario al aprendizaje supervisado, donde el objetivo no es predecir etiquetas conocidas, sino descubrir estructuras, patrones y relaciones ocultas en los datos. Mientras que los métodos supervisados requieren datos etiquetados para entrenar modelos predictivos, los métodos no supervisados operan sobre datos sin etiquetar, buscando organizar la información de manera significativa.
+
+Este proyecto presenta un análisis de cuatro técnicas fundamentales de aprendizaje no supervisado:
+
+1. **Análisis de Componentes Principales (PCA)**: Método de reducción de dimensionalidad que encuentra direcciones de máxima varianza
+2. **Análisis de Componentes Independientes (ICA)**: Técnica que separa los datos en componentes estadísticamente independientes
+3. **Agrupamiento K-Medias**: Algoritmo de clustering que particiona datos en k grupos según similitud
+4. **Modelos de Mezcla de Gaussianas (GMM)**: Método probabilístico que modela datos como combinación de distribuciones gaussianas
+
+# Motivación y Contexto
+
+Este proyecto es complementario y dual al estudio de clasificadores supervisados previamente realizado. Mientras que el análisis supervisado se enfocó en predecir el incumplimiento de pago usando etiquetas conocidas, este estudio explora:
+
+- **Existencia de agrupamientos naturales en los datos crediticios**
+- **Determinación de características relevantes que aporten información y reduzcan la redundancia**
+- **Desempeño de los clasificadores ante patrones con estructuras complejas**
+
+El uso de las mismas configuraciones de datos sintéticos permite una comparación directa entre las capacidades de métodos supervisados y no supervisados para capturar estructuras geométricas complejas.
+
+# Marco Teórico
+
+## Aprendizaje no supervisado
+
+En el aprendizaje no supervisado se analizan datos sin etiquetas o sin respuestas conocidas. Su objetivo principal es explorar la estructura en los datos de entrada para extraer información. Los modelos más usuales suelen distinguirse entre el clustering, el cual agrupa datos de acuerdo a las similitudes entre ellos, y la reducción de dimensionalidad que disminuye el número de variables conservando la mayor información.
+
+### Análisis de componentes principales (PCA)
+
+Éste método de aprendizaje no supervisado toma un conjunto de observaciones con muchas características, $X^i = (X_1^i, \ldots, X_p^i)$, y trata de construir nuevas variables que resuman la información de los datos observados. De modo que en pocas dimensiones se conserve la mayor parte de la información relevante. Estas nuevas variables son llamadas componentes principales.
+
+Se tienen $n$ observaciones
+$$
+X^i = (X_1^i, \ldots, X_p^i) \qquad i = 1,2,\ldots,n
+$$
+con media 0
+$$
+\bar{X}_j = \frac{1}{n} \sum_{i=1}^n X_j^i = 0 \qquad \forall j = 1,\ldots,p
+$$
+
+Una componente principal es una nueva variable definida como una combinación lineal normalizada de las variables originales. La primera componente principal de la observación $i$ es de la forma
+$$
+Z_1^i
+= \Phi_{11} X_1^i + \Phi_{21} X_2^i + \cdots + \Phi_{p1} X_p^i
+= \sum_{j=1}^p \Phi_{j1} X_j^i
+$$
+donde los coeficientes satisfacen
+$$
+\sum_{j=1}^p (\Phi_{j1})^2 = 1
+$$
+
+Debido a la media 0, se tiene que la varianza muestral de $Z_1^i$ es
+$$
+Var(Z_1)
+= \frac{1}{n} \sum_{i=1}^n (Z_1^i)^2
+= \frac{1}{n} \sum_{i=1}^n
+\left( \sum_{j=1}^p \Phi_{j1} X_j^i \right)^2
+$$
+
+Una varianza grande indica que la componente distingue bien entre las observaciones. La primera componente es la dirección sobre la cual los datos se "extienden" más. Se busca entonces una varianza máxima. Así, se define la primera componente al resolver el siguiente problema de optimización
+$$
+\begin{aligned}
+Max \quad &
+\frac{1}{n} \sum_{i=1}^n
+\left( \sum_{j=1}^p \Phi_{j1} X_j^i \right)^2 \\
+s.a \quad &
+\sum_{j=1}^p (\Phi_{j1})^2 = 1
+\end{aligned}
+$$
+
+Una vez que se ha encontrado la primera componente, se busca una segunda componente principal que sea una combinación lineal normalizada, maximice la varianza y no repita la información ya capturada por la primera; esto se logra con la condición de ortogonalidad entre los coeficientes de las componentes. Se puede obtener entonces mediante
+$$
+\begin{aligned}
+Max \quad &
+\frac{1}{n} \sum_{i=1}^n
+\left( \sum_{j=1}^p \Phi_{j2} X_j^i \right)^2 \\
+s.a \quad &
+\sum_{j=1}^p (\Phi_{j2})^2 = 1 \\
+& \Phi_1 \cdot \Phi_2 = 0
+\end{aligned}
+$$
+
+La $k$-ésima componente principal se obtiene resolviendo
+$$
+\begin{aligned}
+Max_{\Phi_k} \quad &
+\frac{1}{n} \sum_{i=1}^n
+\left( \sum_{j=1}^p \Phi_{jk} X_j^i \right)^2 \\
+s.a \quad &
+\sum_{j=1}^p (\Phi_{jk})^2 = 1 \\
+& \Phi_k \cdot \Phi_l = 0 \quad l < k
+\end{aligned}
+$$
+
+Una vez calculadas las primeras $k$ componentes principales, cada observación $X^i$ se expresa como
+$$
+(Z_1^i, \ldots, Z_k^i)
+$$
+
+### Análisis de componentes independientes (ICA)
+
+Mientras que en PCA se buscan direcciones de máxima varianza, en ICA se buscan variables independientes.
+
+Se toma un conjunto de $n$ datos observados
+$$
+X^i = (X_1^i, \ldots, X_p^i) \qquad i = 1,2,\ldots,n
+$$
+nuevamente centrados, es decir con la condición de media igual a 0.
+
+Éste método parte de la existencia de un vector
+$$
+S^i = (S_1^i, \ldots, S_p^i)
+$$
+de componentes independientes, tal que
+$$
+X^i = A S^i
+$$
+donde $A \in \mathbb{R}^{p \times p}$ es una matriz de mezcla desconocida. Las componentes independientes son una combinación lineal de las variables observadas
+$$
+S_k^i
+= \Phi_{1k} X_1^i + \Phi_{2k} X_2^i + \cdots + \Phi_{pk} X_p^i
+$$
+
+Entonces, se desea encontrar una matriz $\Phi = A^{-1}$ tal que
+$$
+S^i = \Phi X^i
+$$
+tenga componentes independientes.
+
+### K - medias
+
+Este método tiene por objetivo agrupar los datos observados $X^i$ en $k$ grupos, también llamados clusters, de forma que los puntos en cada cluster sean muy parecidos.
+
+Sean $C_1, \ldots, C_K$ conjuntos que contienen los índices de las observaciones en cada grupo; es decir, una partición del conjunto de índices por lo que
+$$
+C_1 \cup C_2 \cup \cdots \cup C_K = \{1,\ldots,n\},
+\qquad
+C_k \cap C_{k'} = \emptyset \quad \forall\, k \neq k'
+$$
+
+El objetivo del método es encontrar dicha partición minimizando la variación intra-cluster. Para ello, se define una medida de dispersión $W(C_k)$ asociada a cada grupo $C_k$ y se plantea el siguiente problema de optimización:
+$$
+\underset{C_1,\ldots,C_K}{\text{min}}
+\left\{
+\sum_{k=1}^K W(C_k)
+\right\}
+$$
+
+Una forma equivalente de la definición de $W(C_k)$ es en términos de todas las distancias euclidianas entre pares de observaciones en el grupo $k$ dividida por el número total de observaciones en ese grupo
+$$
+W(C_k)
+= \frac{1}{|C_k|}
+\sum_{i,i' \in C_k}
+\sum_{j=1}^p
+(x_{ij} - x_{i'j})^2
+$$
+
+Finalmente, se obtiene el problema de optimización
+$$
+\underset{C_1,\ldots,C_K}{\text{minimizar}}
+\left\{
+\sum_{k=1}^K
+\frac{1}{|C_k|}
+\sum_{i,i' \in C_k}
+\sum_{j=1}^p
+(x_{ij} - x_{i'j})^2
+\right\}
+$$
+
+Se puede demostrar que un algoritmo iterativo muy simple proporciona una solución que corresponde a un mínimo local del problema de optimización asociado al método de k-medias. Este algoritmo procede de la siguiente manera:
+
+- **Inicialización:** asignar aleatoriamente a cada observación un grupo entre $1,\ldots,K$. Estas asignaciones iniciales determinan una partición inicial de los datos.
+- **Iteración:** repetir los siguientes pasos hasta que las asignaciones de grupo no cambien:
+  1. **Actualización de centroides:** para cada grupo $k$, calcular su centroide
+     $$
+     \mu_k = \frac{1}{|C_k|} \sum_{i \in C_k} x_i
+     $$
+     es decir, el vector formado por las medias de cada una de las $p$ características correspondientes a las observaciones asignadas al grupo $k$.
+  2. **Actualización de asignaciones:** asignar cada observación $x_i$ al grupo cuyo centroide esté más cercano en términos de la distancia euclidiana.
+
+El algoritmo finaliza cuando las asignaciones permanecen invariantes entre dos iteraciones consecutivas.
+
+### Mezclas gaussianas
+
+Este método trata de modelar la distribución de los datos como una combinación convexa de varias distribuciones normales. Cada observación se asume generada por una componente latente, lo que permite describir la estructura subyacente de los datos y realizar agrupamiento probabilístico.
+
+Sea $\{X^1, X^2, \ldots, X^N\}$ un conjunto de observaciones con $X^i \in \mathbb{R}$, y sea $p(x)$ la función de densidad de probabilidad que se desea estimar. Introducimos una variable latente discreta $Z \in \{1,\ldots,K\}$, la cual indica la componente de la mezcla que genera cada observación.
+
+El modelo asume que los datos son generados mediante el siguiente proceso probabilístico:
+- Se elige una componente $Z = k$ con probabilidad $P(Z = k) = \pi_k$, donde
+  $$
+  0 \le \pi_k \le 1,
+  \qquad
+  \sum_{k=1}^K \pi_k = 1
+  $$
+- Condicionalmente a $Z = k$, el dato $X^i$ se genera según una distribución $p(x \mid Z = k)$.
+
+Bajo este esquema, la distribución marginal de una observación está dada por
+$$
+p(x) = \sum_{k=1}^K \pi_k p(x \mid Z = k)
+$$
+
+Si se asume que cada componente pertenece a la familia de distribuciones gaussianas,
+$$
+p(x \mid Z = k)
+= \mathcal{N}(x \mid \mu_k, \sigma_k^2)
+= \frac{1}{\sqrt{2\pi \sigma_k^2}}
+\exp\left(
+- \frac{(x - \mu_k)^2}{2 \sigma_k^2}
+\right)
+$$
+
+Por lo tanto, la densidad de la mezcla queda expresada como
+$$
+p(x)
+= \sum_{k=1}^K
+\pi_k \mathcal{N}(x \mid \mu_k, \sigma_k^2)
+$$
+
+#### Estimación por máxima verosimilitud
+
+Dado el conjunto de datos $X = (X^1,\ldots,X^N)^T$, la función de verosimilitud del modelo es
+$$
+P(X \mid \pi, \mu, \sigma)
+= \prod_{i=1}^N
+\sum_{k=1}^K
+\pi_k \mathcal{N}(X^i \mid \mu_k, \sigma_k^2)
+$$
+donde $\pi = (\pi_1,\ldots,\pi_K)$, $\mu = (\mu_1,\ldots,\mu_K)$ y $\sigma = (\sigma_1,\ldots,\sigma_K)$.
+
+La log-verosimilitud correspondiente es
+$$
+\ell(\pi, \mu, \sigma)
+=
+\sum_{i=1}^N
+\log
+\left(
+\sum_{k=1}^K
+\pi_k \mathcal{N}(X^i \mid \mu_k, \sigma_k^2)
+\right)
+$$
+
+El problema de maximización se resuelve mediante el empleo del algoritmo EM.
+
+# Análisis Experimental
+
+```{r}
+#| warning: false
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(fastICA)
+library(mixtools)
+library(gridExtra)
+library(mclust)
+library(factoextra)
+library(MASS)
+```
+
+## Metodología de Evaluación
+
+### Métricas de Evaluación
+
+Con el fin de evaluar el desempeño de los métodos de agrupamiento no supervisado, se consideran tanto métricas internas como externas. En los escenarios donde se dispone de etiquetas de referencia (las cuales no se utilizan durante el entrenamiento), se emplean las siguientes medidas:
+
+1. **Exactitud de Agrupamiento (Clustering Accuracy)**  
+   Se define como la proporción de observaciones correctamente asignadas:
+   
+   $$
+   \text{Acc} = \frac{1}{n} \sum_{i=1}^n \mathbf{1}\{\hat{z}_i = \pi(y_i)\},
+   $$
+   
+   donde $\hat{z}_i$ denota el cluster asignado a la observación $i$, $y_i$ su clase verdadera y $\pi$ una permutación de etiquetas que maximiza la concordancia global entre clusters y clases, pues se debe tener en cuenta que la relación entre clusters y clases no es uno a uno.
+
+2. **Proporción de Variabilidad Explicada (K-medias)**  
+   En el caso del algoritmo de K-medias, se reporta la proporción de la variabilidad total explicada por la partición inducida por los clusters:
+   
+   $$
+   \text{Var. Explicada} =
+   \left(1 - \frac{\mathrm{SS}_{\text{intra-cluster}}}{\mathrm{SS}_{\text{total}}}\right)\times 100,
+   $$
+   
+   donde $\mathrm{SS}_{\text{within}}$ representa la suma de cuadrados intra-cluster y $\mathrm{SS}_{\text{total}}$ la suma total de cuadrados. Esta métrica evalúa la compacidad del agrupamiento sin utilizar información externa.
+
+3. **Estadísticas Descriptivas (100 repeticiones)**  
+   Dado el carácter estocástico de los algoritmos considerados, cada experimento se repite 100 veces con diferentes inicializaciones aleatorias. Para cada métrica se reportan los siguientes estadísticos descriptivos:
+   
+   - Mínimo, Máximo y Rango  
+   - Media y Mediana  
+   - Desviación Estándar  
+   - Coeficiente de Variación  
+
+   con el objetivo de evaluar la estabilidad y robustez del desempeño observado.
+
+### Protocolo de Validación
+
+- **Datos sintéticos**: Para cada configuración se realizan 100 repeticiones, variando las inicializaciones aleatorias, con el fin de analizar la estabilidad del método y su capacidad para recuperar la estructura subyacente.
+- **Datos reales**: Las particiones obtenidas se comparan con las etiquetas de referencia disponibles, interpretadas como un criterio de validación externa.
+- **Normalización**: Previo al análisis, todas las variables son estandarizadas para tener media cero y desviación estándar unitaria ($\mu = 0$, $\sigma = 1$).
+
+## Experimentos con Datos Sintéticos
+
+Se utilizan las mismas cuatro configuraciones consideradas en el análisis supervisado, lo que permite una comparación directa entre el desempeño de los enfoques supervisados y no supervisados bajo condiciones controladas.
+
+```{r}
+# Funciones de generación (idénticas al documento supervisado)
+generar_circulos <- function(n = 2000) {
+  r1 <- runif(n/2, 0, 2)
+  theta1 <- runif(n/2, 0, 2*pi)
+  x1 <- r1 * cos(theta1) + rnorm(n/2, 0, 0.1)
+  y1 <- r1 * sin(theta1) + rnorm(n/2, 0, 0.1)
+  
+  r2 <- runif(n/2, 3, 5)
+  theta2 <- runif(n/2, 0, 2*pi)
+  x2 <- r2 * cos(theta2) + rnorm(n/2, 0, 0.1)
+  y2 <- r2 * sin(theta2) + rnorm(n/2, 0, 0.1)
+  
+  data.frame(x = c(x1, x2), y = c(y1, y2), 
+             clase = factor(rep(c(1, 2), each = n/2)))
+}
+
+generar_cuadricula <- function(n = 2000) {
+  x <- runif(n, -3, 3) + rnorm(n, 0, 0.3)
+  y <- runif(n, -3, 3) + rnorm(n, 0, 0.3)
+  clase <- ifelse((x > 0 & y > 0) | (x < 0 & y < 0), 1, 2)
+  data.frame(x = x, y = y, clase = factor(clase))
+}
+
+generar_espiral <- function(n = 2000) {
+  t1 <- seq(0, 4*pi, length.out = n/2)
+  x1 <- t1 * cos(t1) / (4*pi) * 5 + rnorm(n/2, 0, 0.15)
+  y1 <- t1 * sin(t1) / (4*pi) * 5 + rnorm(n/2, 0, 0.15)
+  
+  t2 <- seq(0, 4*pi, length.out = n/2)
+  x2 <- -t2 * cos(t2) / (4*pi) * 5 + rnorm(n/2, 0, 0.15)
+  y2 <- -t2 * sin(t2) / (4*pi) * 5 + rnorm(n/2, 0, 0.15)
+  
+  data.frame(x = c(x1, x2), y = c(y1, y2), 
+             clase = factor(rep(c(1, 2), each = n/2)))
+}
+
+generar_lunas <- function(n = 2000) {
+  t1 <- seq(0, pi, length.out = n/2)
+  x1 <- cos(t1) * 2 + rnorm(n/2, 0, 0.15)
+  y1 <- sin(t1) + rnorm(n/2, 0, 0.15)
+  
+  t2 <- seq(0, pi, length.out = n/2)
+  x2 <- 1 - cos(t2) * 2 + rnorm(n/2, 0, 0.15)
+  y2 <- -sin(t2) - 0.5 + rnorm(n/2, 0, 0.15)
+  
+  data.frame(x = c(x1, x2), y = c(y1, y2), 
+             clase = factor(rep(c(1, 2), each = n/2)))
+}
+```
+
+```{r}
+#| fig-width: 12
+#| fig-height: 3.5
+#| label: fig-datos-sinteticos-unsup
+#| fig-cap: "Configuraciones de datos sintéticos (sin etiquetas visibles para los algoritmos)"
+
+set.seed(123)
+datos_circulos <- generar_circulos(800)
+datos_cuadricula <- generar_cuadricula(800)
+datos_espiral <- generar_espiral(800)
+datos_lunas <- generar_lunas(800)
+
+crear_plot_config <- function(datos, titulo) {
+  p <- ggplot(datos, aes(x = x, y = y, color = clase)) +
+    geom_point(alpha = 0.6, size = 1.5) +
+    scale_color_manual(
+      values = c("1" = "#0066ff", "2" = "#28ad56"),
+      labels = c("Clase 1", "Clase 2"),
+      name = ""
+    ) +
+    labs(title = titulo) +
+    theme_minimal() +
+    theme(axis.title = element_blank(),
+          axis.text = element_blank(),
+          axis.ticks = element_blank(),
+          panel.grid = element_blank(),
+          plot.title = element_text(hjust = 0.5, size = 11),
+          legend.position = "none")
+  return(p)
+}
+
+grid.arrange(
+  crear_plot_config(datos_circulos, "Círculos Concéntricos"),
+  crear_plot_config(datos_cuadricula, "Cuadrícula"),
+  crear_plot_config(datos_espiral, "Espirales"),
+  crear_plot_config(datos_lunas, "Lunas"),
+  ncol = 4
+)
+```
+
+### Funciones de Evaluación
+
+```{r}
+# Función para calcular porcentaje de acierto
+calcular_accuracy <- function(clusters, verdad) {
+  if (length(clusters) != length(verdad)) {
+    return(NA)
+  }
+  
+  valid_idx <- !is.na(clusters) & !is.na(verdad)
+  if (sum(valid_idx) == 0) return(NA)
+  
+  clusters_num <- as.numeric(clusters[valid_idx])
+  verdad_num <- as.numeric(verdad[valid_idx])
+  
+  # Probar ambas asignaciones
+  accuracy1 <- sum(clusters_num == verdad_num) / length(verdad_num)
+  accuracy2 <- sum(clusters_num != verdad_num) / length(verdad_num)
+  
+  max(accuracy1, accuracy2) * 100
+}
+```
+
+### Experimentación con Datos Sintéticos: Métodos de Clustering
+
+```{r}
+#| cache: true
+#| warning: false
+
+set.seed(456)
+n_repeticiones <- 100
+n_total_sintetico <- 4000
+
+generadores <- list(
+  "Círculos" = generar_circulos,
+  "Cuadrícula" = generar_cuadricula,
+  "Espiral" = generar_espiral,
+  "Lunas" = generar_lunas
+)
+
+metodos_nombres <- c("K-Medias", "GMM")
+
+resultados_sinteticos <- list()
+modelos_guardados_sinteticos <- list()
+
+for (config_nombre in names(generadores)) {
+  matriz_accuracy <- matrix(NA, nrow = n_repeticiones, ncol = length(metodos_nombres))
+  colnames(matriz_accuracy) <- metodos_nombres
+  
+  matriz_variabilidad <- matrix(NA, nrow = n_repeticiones, ncol = 1)
+  colnames(matriz_variabilidad) <- "K-Medias"
+  
+  for (i in 1:n_repeticiones) {
+    datos_sinteticos <- generadores[[config_nombre]](n_total_sintetico)
+    X <- scale(datos_sinteticos[, 1:2])
+    verdad <- datos_sinteticos$clase
+    
+    # K-Medias directo
+    tryCatch({
+      km_res <- kmeans(X, centers = 2, nstart = 25)
+      matriz_accuracy[i, "K-Medias"] <- calcular_accuracy(km_res$cluster, verdad)
+      matriz_variabilidad[i, "K-Medias"] <- (1 - km_res$tot.withinss / km_res$totss) * 100
+      
+      if (i == n_repeticiones) {
+        if (is.null(modelos_guardados_sinteticos[[config_nombre]])) {
+          modelos_guardados_sinteticos[[config_nombre]] <- list()
+        }
+        modelos_guardados_sinteticos[[config_nombre]]$kmeans <- km_res
+        modelos_guardados_sinteticos[[config_nombre]]$datos <- datos_sinteticos
+        modelos_guardados_sinteticos[[config_nombre]]$X_scaled <- X
+      }
+    }, error = function(e) {
+      matriz_accuracy[i, "K-Medias"] <<- NA
+      matriz_variabilidad[i, "K-Medias"] <<- NA
+    })
+    
+    # GMM
+    tryCatch({
+      gmm_res <- Mclust(X, G = 2, verbose = FALSE)
+      if (!is.null(gmm_res$classification)) {
+        matriz_accuracy[i, "GMM"] <- calcular_accuracy(gmm_res$classification, verdad)
+        
+        if (i == n_repeticiones) {
+          modelos_guardados_sinteticos[[config_nombre]]$gmm <- gmm_res
+        }
+      }
+    }, error = function(e) {
+      matriz_accuracy[i, "GMM"] <<- NA
+    })
+  }
+  
+  resultados_sinteticos[[config_nombre]] <- list(
+    accuracy = matriz_accuracy,
+    variabilidad = matriz_variabilidad
+  )
+}
+```
+
+### Resultados con Datos Sintéticos: Métodos de Clustering
+
+```{r}
+# Construcción de tabla resumen para datos sintéticos
+
+tabla_sinteticos <- data.frame()
+
+for (config in names(resultados_sinteticos)) {
+  acc_mat <- resultados_sinteticos[[config]]$accuracy
+  
+  for (metodo in colnames(acc_mat)) {
+    acc_vec <- acc_mat[, metodo]
+    
+    tabla_sinteticos <- rbind(
+      tabla_sinteticos,
+      data.frame(
+        Configuración = config,
+        Método = metodo,
+        Promedio = mean(acc_vec, na.rm = TRUE),
+        Desv_Std = sd(acc_vec, na.rm = TRUE),
+        Mínimo = min(acc_vec, na.rm = TRUE),
+        Máximo = max(acc_vec, na.rm = TRUE)
+      )
+    )
+  }
+}
+
+# Redondeo para presentación
+tabla_sinteticos$Promedio <- round(tabla_sinteticos$Promedio, 2)
+tabla_sinteticos$Desv_Std <- round(tabla_sinteticos$Desv_Std, 2)
+tabla_sinteticos$Mínimo <- round(tabla_sinteticos$Mínimo, 2)
+tabla_sinteticos$Máximo <- round(tabla_sinteticos$Máximo, 2)
+
+
+#### Comparación Visual de los 2 Métodos de Clustering
+
+```{r}
+#| fig-width: 14
+#| fig-height: 7
+#| label: fig-comparacion-2-modelos-sinteticos
+#| fig-cap: "Comparación del desempeño de K-Medias y GMM en datos sintéticos"
+
+# Preparar datos
+df_comparacion_modelos <- tabla_sinteticos %>%
+  mutate(Configuración = factor(Configuración, 
+                                levels = c("Círculos", "Cuadrícula", "Espiral", "Lunas")),
+         Método = factor(Método, levels = metodos_nombres))
+
+# Gráfico de barras agrupadas
+p1 <- ggplot(df_comparacion_modelos, aes(x = Configuración, y = Promedio, fill = Método)) +
+  geom_col(position = position_dodge(width = 0.85), alpha = 0.85, width = 0.8) +
+  geom_errorbar(aes(ymin = Promedio - Desv_Std, ymax = Promedio + Desv_Std),
+                position = position_dodge(width = 0.85), width = 0.25, size = 0.7, alpha = 0.7) +
+  geom_text(aes(label = round(Promedio, 1)), 
+            position = position_dodge(width = 0.85),
+            vjust = -0.5, size = 3.5, fontface = "bold") +
+  scale_fill_manual(
+    values = c(
+      "K-Medias" = "#0066ff",
+      "GMM" = "#28ad56"
+    ),
+    name = ""
+  ) +
+  labs(title = "Comparación de K-Medias y GMM",
+       subtitle = "Accuracy promedio ± desviación estándar (100 repeticiones)",
+       x = "", y = "Porcentaje de Acierto (%)") +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", size = 14, hjust = 0.5),
+        plot.subtitle = element_text(size = 11, hjust = 0.5),
+        legend.position = "bottom",
+        legend.text = element_text(size = 11),
+        axis.text.x = element_text(size = 11, face = "bold"),
+        axis.text.y = element_text(size = 10),
+        panel.grid.major.x = element_blank()) +
+  scale_y_continuous(limits = c(0, 105), breaks = seq(0, 100, 20))
+
+# Gráfico de líneas para ver tendencias
+p2 <- ggplot(df_comparacion_modelos, aes(x = Configuración, y = Promedio, 
+                                          color = Método, group = Método)) +
+  geom_line(size = 1.5, alpha = 0.7) +
+  geom_point(size = 5, alpha = 0.9) +
+  geom_errorbar(aes(ymin = Promedio - Desv_Std, ymax = Promedio + Desv_Std),
+                width = 0.2, size = 1, alpha = 0.5) +
+  geom_text(aes(label = round(Promedio, 1)), 
+            vjust = -1.2, size = 3.5, fontface = "bold", show.legend = FALSE) +
+  scale_color_manual(
+    values = c(
+      "K-Medias" = "#0066ff",
+      "GMM" = "#28ad56"
+    ),
+    name = ""
+  ) +
+  labs(title = "Tendencia del Desempeño por Configuración",
+       subtitle = "Las barras de error muestran ±1 desviación estándar",
+       x = "", y = "Porcentaje de Acierto (%)") +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", size = 14, hjust = 0.5),
+        plot.subtitle = element_text(size = 11, hjust = 0.5),
+        legend.position = "bottom",
+        legend.text = element_text(size = 11),
+        axis.text.x = element_text(size = 11, face = "bold"),
+        axis.text.y = element_text(size = 10)) +
+  scale_y_continuous(limits = c(40, 105), breaks = seq(40, 100, 10))
+
+grid.arrange(p1, p2, ncol = 1)
+```
+
+#### Variabilidad Explicada por K-Medias
+
+```{r}
+#| label: tbl-variabilidad-sinteticos
+#| tbl-cap: "Porcentaje de variabilidad explicada por K-Medias en datos sintéticos"
+
+tabla_variabilidad <- data.frame()
+
+for (config_nombre in names(resultados_sinteticos)) {
+  variabilidad <- resultados_sinteticos[[config_nombre]]$variabilidad[, "K-Medias"]
+  
+  temp_df <- data.frame(
+    Configuración = config_nombre,
+    Media = round(mean(variabilidad, na.rm = TRUE), 2),
+    Desv_Std = round(sd(variabilidad, na.rm = TRUE), 2),
+    Mínimo = round(min(variabilidad, na.rm = TRUE), 2),
+    Máximo = round(max(variabilidad, na.rm = TRUE), 2)
+  )
+  tabla_variabilidad <- rbind(tabla_variabilidad, temp_df)
+}
+
+knitr::kable(tabla_variabilidad, booktabs = TRUE, align = c("l", rep("r", 4)))
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6
+#| label: fig-variabilidad-sinteticos
+#| fig-cap: "Comparación de variabilidad explicada por K-Medias en configuraciones sintéticas"
+
+ggplot(tabla_variabilidad, aes(x = reorder(Configuración, -Media), y = Media, fill = Configuración)) +
+  geom_col(alpha = 0.8, width = 0.7) +
+  geom_errorbar(aes(ymin = Media - Desv_Std, ymax = Media + Desv_Std), 
+                width = 0.2, size = 1) +
+  geom_text(aes(label = paste0(round(Media, 1), "%")), 
+            vjust = -0.5, fontface = "bold", size = 5) +
+  scale_fill_manual(values = c("Círculos" = "#e74c3c", 
+                                "Cuadrícula" = "#3498db",
+                                "Espiral" = "#9b59b6", 
+                                "Lunas" = "#28ad56")) +
+  labs(title = "Variabilidad Explicada por K-Medias en Datos Sintéticos",
+       subtitle = "Las barras de error muestran ±1 desviación estándar (100 repeticiones)",
+       x = "", y = "Variabilidad Explicada (%)") +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", size = 13, hjust = 0.5),
+        plot.subtitle = element_text(size = 10, hjust = 0.5),
+        legend.position = "none",
+        axis.text.x = element_text(size = 11, face = "bold"),
+        panel.grid.major.x = element_blank()) +
+  scale_y_continuous(limits = c(0, max(tabla_variabilidad$Media) + 10))
+```
+
+```{r}
+#| fig-width: 12
+#| fig-height: 7
+#| label: fig-heatmap-sinteticos
+#| fig-cap: "Mapa de calor del porcentaje de acierto por configuración"
+
+df_heatmap <- tabla_sinteticos %>%
+  dplyr::select(Configuración, Método, Promedio)
+
+df_heatmap$Método <- factor(df_heatmap$Método, 
+                             levels = rev(metodos_nombres))
+
+ggplot(df_heatmap, aes(x = Configuración, y = Método, fill = Promedio)) +
+  geom_tile(color = "white", size = 1) +
+  geom_text(aes(label = round(Promedio, 1)), color = "white", 
+            fontface = "bold", size = 5) +
+  scale_fill_gradient(low = "#bc2919ff", high = "#28ad56",
+                       name = "Acierto Promedio (%)") +
+  labs(title = "Desempeño de Métodos de Clustering en Datos Sintéticos",
+       subtitle = "Porcentaje de acierto en clasificación (100 repeticiones)",
+       x = "", y = "") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 0, hjust = 0.5, size = 11),
+        axis.text.y = element_text(size = 11),
+        panel.grid = element_blank(),
+        plot.title = element_text(hjust = 0.5, face = "bold", size = 13),
+        plot.subtitle = element_text(hjust = 0.5, size = 10))
+```
+
+### Visualización de Agrupamientos en Datos Sintéticos
+
+```{r}
+#| fig-width: 14
+#| fig-height: 12
+#| label: fig-clusters-sinteticos
+#| fig-cap: "Comparación de agrupamientos: K-Medias vs GMM en las 4 configuraciones"
+
+plots_list <- list()
+
+for (config_nombre in names(modelos_guardados_sinteticos)) {
+  modelos <- modelos_guardados_sinteticos[[config_nombre]]
+  datos <- modelos$datos
+  X <- modelos$X_scaled
+  
+  # K-Medias
+  df_km <- data.frame(
+    x = datos$x,
+    y = datos$y,
+    Cluster = factor(modelos$kmeans$cluster),
+    Verdad = datos$clase
+  )
+  
+  p_km <- ggplot(df_km, aes(x = x, y = y, color = Cluster)) +
+    geom_point(alpha = 0.6, size = 1.5) +
+    scale_color_manual(values = c("1" = "#0066ff", "2" = "#28ad56")) +
+    labs(title = paste(config_nombre, "- K-Medias"),
+         subtitle = paste("Centroides marcados con X")) +
+    geom_point(data = data.frame(modelos$kmeans$centers), 
+               aes(x = x, y = y), 
+               color = "black", size = 5, shape = 4, stroke = 2) +
+    theme_minimal() +
+    theme(legend.position = "none",
+          axis.title = element_blank(),
+          axis.text = element_blank(),
+          axis.ticks = element_blank(),
+          panel.grid = element_blank(),
+          plot.title = element_text(size = 10, hjust = 0.5, face = "bold"),
+          plot.subtitle = element_text(size = 8, hjust = 0.5))
+  
+  plots_list[[length(plots_list) + 1]] <- p_km
+  
+  # GMM
+  if (!is.null(modelos$gmm)) {
+    df_gmm <- data.frame(
+      x = datos$x,
+      y = datos$y,
+      Cluster = factor(modelos$gmm$classification),
+      Verdad = datos$clase
+    )
+    
+    p_gmm <- ggplot(df_gmm, aes(x = x, y = y, color = Cluster)) +
+      geom_point(alpha = 0.6, size = 1.5) +
+      scale_color_manual(values = c("1" = "#0066ff", "2" = "#28ad56")) +
+      labs(title = paste(config_nombre, "- GMM"),
+           subtitle = "Mezcla de Gaussianas") +
+      theme_minimal() +
+      theme(legend.position = "none",
+            axis.title = element_blank(),
+            axis.text = element_blank(),
+            axis.ticks = element_blank(),
+            panel.grid = element_blank(),
+            plot.title = element_text(size = 10, hjust = 0.5, face = "bold"),
+            plot.subtitle = element_text(size = 8, hjust = 0.5))
+    
+    plots_list[[length(plots_list) + 1]] <- p_gmm
+  }
+}
+
+do.call(grid.arrange, c(plots_list, ncol = 2))
+```
+
+### Estadísticas Descriptivas Detalladas
+
+```{r}
+#| label: tbl-estadisticas-kmeans-sinteticos
+#| tbl-cap: "Estadísticas descriptivas del porcentaje de acierto para K-Medias (100 repeticiones)"
+
+estadisticas_kmeans <- data.frame()
+
+for (config in names(resultados_sinteticos)) {
+  accuracy_vec <- resultados_sinteticos[[config]]$accuracy[, "K-Medias"]
+  
+  stats <- data.frame(
+    Configuración = config,
+    n = sum(!is.na(accuracy_vec)),
+    Mínimo = round(min(accuracy_vec, na.rm = TRUE), 2),
+    Máximo = round(max(accuracy_vec, na.rm = TRUE), 2),
+    Rango = round(max(accuracy_vec, na.rm = TRUE) - min(accuracy_vec, na.rm = TRUE), 2),
+    Mediana = round(median(accuracy_vec, na.rm = TRUE), 2),
+    Media = round(mean(accuracy_vec, na.rm = TRUE), 2),
+    Desv_Std = round(sd(accuracy_vec, na.rm = TRUE), 2),
+    Coef_Var = round(sd(accuracy_vec, na.rm = TRUE) / mean(accuracy_vec, na.rm = TRUE), 3)
+  )
+  
+  estadisticas_kmeans <- rbind(estadisticas_kmeans, stats)
+}
+
+knitr::kable(estadisticas_kmeans, booktabs = TRUE, align = c("l", rep("r", 8)))
+```
+
+```{r}
+#| label: tbl-estadisticas-gmm-sinteticos
+#| tbl-cap: "Estadísticas descriptivas del porcentaje de acierto para GMM (100 repeticiones)"
+
+estadisticas_gmm <- data.frame()
+
+for (config in names(resultados_sinteticos)) {
+  accuracy_vec <- resultados_sinteticos[[config]]$accuracy[, "GMM"]
+  
+  stats <- data.frame(
+    Configuración = config,
+    n = sum(!is.na(accuracy_vec)),
+    Mínimo = round(min(accuracy_vec, na.rm = TRUE), 2),
+    Máximo = round(max(accuracy_vec, na.rm = TRUE), 2),
+    Rango = round(max(accuracy_vec, na.rm = TRUE) - min(accuracy_vec, na.rm = TRUE), 2),
+    Mediana = round(median(accuracy_vec, na.rm = TRUE), 2),
+    Media = round(mean(accuracy_vec, na.rm = TRUE), 2),
+    Desv_Std = round(sd(accuracy_vec, na.rm = TRUE), 2),
+    Coef_Var = round(sd(accuracy_vec, na.rm = TRUE) / mean(accuracy_vec, na.rm = TRUE), 3)
+  )
+  
+  estadisticas_gmm <- rbind(estadisticas_gmm, stats)
+}
+
+knitr::kable(estadisticas_gmm, booktabs = TRUE, align = c("l", rep("r", 8)))
+```
+
+```{r}
+#| fig-width: 12
+#| fig-height: 8
+#| label: fig-boxplots-sinteticos
+#| fig-cap: "Distribución del porcentaje de acierto en 100 repeticiones por configuración"
+
+df_boxplots <- data.frame()
+
+for (config_nombre in names(resultados_sinteticos)) {
+  matriz <- resultados_sinteticos[[config_nombre]]$accuracy
+  
+  for (metodo in colnames(matriz)) {
+    df_boxplots <- rbind(
+      df_boxplots,
+      data.frame(
+        Configuracion = config_nombre,
+        Metodo = metodo,
+        Accuracy = matriz[, metodo]
+      )
+    )
+  }
+}
+
+df_boxplots$Metodo <- factor(df_boxplots$Metodo, levels = metodos_nombres)
+df_boxplots$Configuracion <- factor(df_boxplots$Configuracion, 
+                                    levels = c("Círculos", "Cuadrícula", "Espiral", "Lunas"))
+
+ggplot(df_boxplots, aes(x = Metodo, y = Accuracy, fill = Metodo)) +
+  geom_boxplot(alpha = 0.7, outlier.shape = 21, outlier.size = 1.5) +
+  stat_summary(fun = mean, geom = "point", shape = 23, size = 3, 
+               fill = "white", color = "black") +
+  facet_wrap(~ Configuracion, ncol = 2) +
+  scale_fill_manual(
+    values = c(
+      "K-Medias" = "#0066ff",
+      "GMM" = "#28ad56"
+    )
+  ) +
+  labs(title = "Distribución del Porcentaje de Acierto en Datos Sintéticos (100 Repeticiones)",
+       subtitle = "Cajas: cuartiles | Rombo blanco: media | Puntos: outliers",
+       x = "", y = "Porcentaje de Acierto (%)") +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 13, hjust = 0.5),
+    plot.subtitle = element_text(size = 10, hjust = 0.5),
+    legend.position = "none",
+    axis.text.x = element_text(angle = 45, hjust = 1, size = 9),
+    strip.text = element_text(face = "bold", size = 11)
+  )
+```
+
+### Análisis de PCA en Datos Sintéticos
+
+Para cada configuración, analizamos cómo PCA captura la estructura de varianza:
+
+```{r}
+#| fig-width: 14
+#| fig-height: 12
+#| label: fig-pca-sinteticos
+#| fig-cap: "Análisis de Componentes Principales en las 4 configuraciones sintéticas"
+
+plots_pca <- list()
+
+for (config_nombre in names(generadores)) {
+  set.seed(123)
+  datos <- generadores[[config_nombre]](2000)
+  X <- scale(datos[, 1:2])
+  
+  # PCA
+  pca_res <- prcomp(X, scale = FALSE)
+  pca_df <- data.frame(
+    PC1 = pca_res$x[, 1],
+    PC2 = pca_res$x[, 2],
+    Clase = datos$clase
+  )
+  
+  # Varianza explicada
+  var_exp <- summary(pca_res)$importance[2, ] * 100
+  
+  # Gráfico de proyección
+  p <- ggplot(pca_df, aes(x = PC1, y = PC2, color = Clase)) +
+    geom_point(alpha = 0.6, size = 1.5) +
+    scale_color_manual(
+      values = c("1" = "#0066ff", "2" = "#28ad56"),
+      labels = c("Clase 1", "Clase 2")
+    ) +
+    labs(
+      title = paste0(config_nombre, " - Proyección PCA"),
+      subtitle = paste0("PC1: ", round(var_exp[1], 1), "% | PC2: ", round(var_exp[2], 1), "%"),
+      x = paste0("PC1 (", round(var_exp[1], 1), "%)"),
+      y = paste0("PC2 (", round(var_exp[2], 1), "%)")
+    ) +
+    theme_minimal() +
+    theme(
+      plot.title = element_text(face = "bold", hjust = 0.5, size = 11),
+      plot.subtitle = element_text(hjust = 0.5, size = 9),
+      legend.position = "bottom"
+    )
+  
+  plots_pca[[length(plots_pca) + 1]] <- p
+  
+  # Gráfico de vectores propios (loadings)
+  loadings_df <- data.frame(
+    Variable = c("x", "y"),
+    PC1 = pca_res$rotation[, 1],
+    PC2 = pca_res$rotation[, 2]
+  )
+  
+  p_load <- ggplot(loadings_df, aes(x = PC1, y = PC2)) +
+    geom_segment(aes(x = 0, y = 0, xend = PC1, yend = PC2),
+                 arrow = arrow(length = unit(0.3, "cm")),
+                 color = "#0066ff", size = 1.5) +
+    geom_text(aes(label = Variable), hjust = -0.3, vjust = -0.3, size = 5, fontface = "bold") +
+    geom_hline(yintercept = 0, linetype = "dashed", alpha = 0.5) +
+    geom_vline(xintercept = 0, linetype = "dashed", alpha = 0.5) +
+    labs(title = paste0(config_nombre, " - Loadings"),
+         subtitle = "Contribución de variables originales",
+         x = "PC1", y = "PC2") +
+    theme_minimal() +
+    theme(plot.title = element_text(face = "bold", hjust = 0.5, size = 11),
+          plot.subtitle = element_text(hjust = 0.5, size = 9)) +
+    coord_fixed()
+  
+  plots_pca[[length(plots_pca) + 1]] <- p_load
+}
+
+do.call(grid.arrange, c(plots_pca, ncol = 2))
+```
+
+### Análisis de ICA en Datos Sintéticos
+
+ICA busca componentes estadísticamente independientes en lugar de direcciones de máxima varianza:
+
+```{r}
+#| fig-width: 14
+#| fig-height: 12
+#| label: fig-ica-sinteticos
+#| fig-cap: "Análisis de Componentes Independientes en las 4 configuraciones sintéticas"
+
+plots_ica <- list()
+
+for (config_nombre in names(generadores)) {
+  set.seed(789)
+  datos <- generadores[[config_nombre]](2000)
+  X <- scale(datos[, 1:2])
+  
+  # ICA
+  ica_res <- fastICA(X, n.comp = 2, maxit = 200, verbose = FALSE)
+  ica_df <- data.frame(
+    IC1 = ica_res$S[, 1],
+    IC2 = ica_res$S[, 2],
+    Clase = datos$clase
+  )
+  
+  # Gráfico de componentes independientes
+  p <- ggplot(ica_df, aes(x = IC1, y = IC2, color = Clase)) +
+    geom_point(alpha = 0.6, size = 1.5) +
+    scale_color_manual(
+      values = c("1" = "#0066ff", "2" = "#28ad56"),
+      labels = c("Clase 1", "Clase 2")
+    ) +
+    labs(
+      title = paste0(config_nombre, " - Componentes Independientes"),
+      subtitle = "Separación por independencia estadística",
+      x = "IC1", y = "IC2"
+    ) +
+    theme_minimal() +
+    theme(
+      plot.title = element_text(face = "bold", hjust = 0.5, size = 11),
+      plot.subtitle = element_text(hjust = 0.5, size = 9),
+      legend.position = "bottom"
+    )
+  
+  plots_ica[[length(plots_ica) + 1]] <- p
+  
+  # Gráfico de matriz de mezcla (mixing matrix)
+  mixing_df <- data.frame(
+    Variable = c("x", "y"),
+    IC1 = ica_res$A[, 1],
+    IC2 = ica_res$A[, 2]
+  )
+  
+  p_mix <- ggplot(mixing_df, aes(x = IC1, y = IC2)) +
+    geom_segment(aes(x = 0, y = 0, xend = IC1, yend = IC2),
+                 arrow = arrow(length = unit(0.3, "cm")),
+                 color = "#9b59b6", size = 1.5) +
+    geom_text(aes(label = Variable), hjust = -0.3, vjust = -0.3, size = 5, fontface = "bold") +
+    geom_hline(yintercept = 0, linetype = "dashed", alpha = 0.5) +
+    geom_vline(xintercept = 0, linetype = "dashed", alpha = 0.5) +
+    labs(title = paste0(config_nombre, " - Matriz de Mezcla"),
+         subtitle = "Relación variables originales ↔ ICs",
+         x = "IC1", y = "IC2") +
+    theme_minimal() +
+    theme(plot.title = element_text(face = "bold", hjust = 0.5, size = 11),
+          plot.subtitle = element_text(hjust = 0.5, size = 9)) +
+    coord_fixed()
+  
+  plots_ica[[length(plots_ica) + 1]] <- p_mix
+}
+
+do.call(grid.arrange, c(plots_ica, ncol = 2))
+```
+
+### Comparación PCA vs ICA
+
+```{r}
+#| fig-width: 14
+#| fig-height: 10
+#| label: fig-pca-vs-ica-sinteticos
+#| fig-cap: "Comparación directa: PCA vs ICA en cada configuración"
+
+plots_comparacion <- list()
+
+for (config_nombre in names(generadores)) {
+  set.seed(123)
+  datos <- generadores[[config_nombre]](2000)
+  X <- scale(datos[, 1:2])
+  
+  # PCA
+  pca_res <- prcomp(X, scale = FALSE)
+  
+  # ICA
+  set.seed(789)
+  ica_res <- fastICA(X, n.comp = 2, maxit = 200, verbose = FALSE)
+  
+  # Combinar datos
+  df_comp <- data.frame(
+    PC1 = pca_res$x[, 1],
+    PC2 = pca_res$x[, 2],
+    IC1 = ica_res$S[, 1],
+    IC2 = ica_res$S[, 2],
+    Clase = datos$clase
+  )
+  
+  # Gráfico comparativo
+  p <- ggplot(df_comp) +
+    geom_point(aes(x = PC1, y = IC1, color = Clase), alpha = 0.4, size = 1) +
+    scale_color_manual(
+      values = c("1" = "#0066ff", "2" = "#28ad56"),
+      labels = c("Clase 1", "Clase 2")
+    ) +
+    labs(
+      title = paste0(config_nombre, " - PC1 vs IC1"),
+      subtitle = "Correlación entre primera componente de cada método",
+      x = "Primera Componente Principal (PCA)",
+      y = "Primera Componente Independiente (ICA)"
+    ) +
+    theme_minimal() +
+    theme(
+      plot.title = element_text(face = "bold", hjust = 0.5, size = 10),
+      plot.subtitle = element_text(hjust = 0.5, size = 8),
+      legend.position = "none"
+    )
+  
+  plots_comparacion[[length(plots_comparacion) + 1]] <- p
+}
+
+do.call(grid.arrange, c(plots_comparacion, ncol = 2))
+```
+
+## Experimentos con Datos Reales
+
+```{r}
+datos <- read.csv("data/raw_data/loan_data.csv")
+y <- factor(datos$not.fully.paid)
+
+variables_predictoras <- c("fico", "installment", 
+                          "log.annual.inc", "dti", "revol.util", 
+                          "inq.last.6mths", "delinq.2yrs")
+
+X <- datos[, variables_predictoras]
+X_scaled <- scale(X)
+datos_modelo <- data.frame(X_scaled, clase = y)
+```
+
+```{r}
+#| label: tbl-distribucion-clases-reales
+#| tbl-cap: "Distribución de la variable objetivo en datos reales"
+
+tabla_clases <- table(y)
+prop_clases <- prop.table(tabla_clases)
+
+df_clases <- data.frame(
+  Clase = c("0 (Pagado completamente)", "1 (No pagado completamente)"),
+  Frecuencia = as.numeric(tabla_clases),
+  Porcentaje = paste0(round(prop_clases * 100, 2), "%")
+)
+
+knitr::kable(df_clases, align = c("l", "r", "r"), booktabs = TRUE)
+```
+
+### Análisis de Componentes Principales (PCA)
+
+```{r}
+#| fig-width: 14
+#| fig-height: 10
+#| label: fig-pca-reales
+#| fig-cap: "Análisis de Componentes Principales sobre datos crediticios"
+
+pca_res <- prcomp(X_scaled, scale = FALSE)
+
+# Gráfico de varianza explicada
+var_exp <- summary(pca_res)$importance
+df_var <- data.frame(
+  Componente = 1:length(var_exp[2,]),
+  Varianza = var_exp[2,] * 100,
+  Acumulada = var_exp[3,] * 100
+)
+
+p1 <- ggplot(df_var, aes(x = Componente, y = Varianza)) +
+  geom_bar(stat = "identity", fill = "#0066ff", alpha = 0.7) +
+  geom_line(aes(y = Acumulada), color = "#28ad56", size = 1.5) +
+  geom_point(aes(y = Acumulada), color = "#28ad56", size = 3) +
+  scale_x_continuous(breaks = 1:7) +
+  labs(title = "Varianza Explicada por Componente Principal",
+       y = "% de Varianza",
+       x = "Componente Principal") +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5, size = 11))
+
+# Biplot de las primeras dos componentes
+pca_df <- data.frame(pca_res$x[, 1:2], Clase = y)
+p2 <- ggplot(pca_df, aes(x = PC1, y = PC2, color = Clase)) +
+  geom_point(alpha = 0.4, size = 0.8) +
+  scale_color_manual(values = c("0" = "#0066ff", "1" = "#28ad56"),
+                     labels = c("Pagado", "No Pagado")) +
+  labs(title = "Proyección en las 2 Primeras Componentes",
+       x = paste0("PC1 (", round(summary(pca_res)$importance[2,1]*100, 1), "%)"),
+       y = paste0("PC2 (", round(summary(pca_res)$importance[2,2]*100, 1), "%)")) +
+  theme_minimal() +
+  theme(legend.position = "bottom",
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 11))
+
+# Gráfico de observaciones por componente
+p3 <- ggplot(pca_df, aes(x = PC1, fill = Clase)) +
+  geom_density(alpha = 0.6) +
+  scale_fill_manual(values = c("0" = "#0066ff", "1" = "#28ad56"),
+                    labels = c("Pagado", "No Pagado")) +
+  labs(title = "Densidad por PC1",
+       x = "PC1", y = "Densidad") +
+  theme_minimal() +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 10))
+
+p4 <- ggplot(pca_df, aes(x = PC2, fill = Clase)) +
+  geom_density(alpha = 0.6) +
+  scale_fill_manual(values = c("0" = "#0066ff", "1" = "#28ad56"),
+                    labels = c("Pagado", "No Pagado")) +
+  labs(title = "Densidad por PC2",
+       x = "PC2", y = "Densidad") +
+  theme_minimal() +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 10))
+
+# Contribución de variables
+contrib <- pca_res$rotation[, 1:2]^2
+df_contrib <- data.frame(
+  Variable = rownames(contrib),
+  PC1 = contrib[, 1],
+  PC2 = contrib[, 2]
+) %>%
+  tidyr::pivot_longer(cols = c(PC1, PC2), names_to = "Componente", values_to = "Contribucion")
+
+p5 <- ggplot(df_contrib, aes(x = reorder(Variable, Contribucion), 
+                              y = Contribucion, fill = Componente)) +
+  geom_bar(stat = "identity", position = "dodge", alpha = 0.7) +
+  coord_flip() +
+  scale_fill_manual(values = c("PC1" = "#0066ff", "PC2" = "#28ad56")) +
+  labs(title = "Contribución de Variables a PC1 y PC2",
+       y = "Contribución (Cuadrado de los coeficientes Phi)",
+       x = "") +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5, size = 11),
+        legend.position = "bottom")
+
+# Circle de correlación (biplot de variables)
+loadings_df <- data.frame(
+  Variable = rownames(pca_res$rotation),
+  PC1 = pca_res$rotation[, 1],
+  PC2 = pca_res$rotation[, 2]
+)
+
+p6 <- ggplot(loadings_df, aes(x = PC1, y = PC2)) +
+  geom_segment(aes(x = 0, y = 0, xend = PC1, yend = PC2),
+               arrow = arrow(length = unit(0.3, "cm")),
+               color = "#0066ff", size = 1) +
+  geom_text(aes(label = Variable), hjust = -0.2, vjust = -0.2, size = 3) +
+  geom_hline(yintercept = 0, linetype = "dashed", alpha = 0.5) +
+  geom_vline(xintercept = 0, linetype = "dashed", alpha = 0.5) +
+  labs(title = "Círculo de Correlación (Variables)",
+       x = "PC1", y = "PC2") +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5, size = 11))
+
+grid.arrange(
+  arrangeGrob(p1, p2, ncol = 2),
+  arrangeGrob(p3, p4, ncol = 2),
+  arrangeGrob(p5, p6, ncol = 2),
+  ncol = 1,
+  heights = c(1, 0.8, 1)
+)
+```
+
+### Análisis de Componentes Independientes (ICA)
+
+```{r}
+#| fig-width: 14
+#| fig-height: 10
+#| label: fig-ica-reales
+#| fig-cap: "Análisis de Componentes Independientes sobre datos crediticios"
+
+set.seed(789)
+ica_res <- fastICA(X_scaled, n.comp = 2, maxit = 500, verbose = FALSE)
+
+# Datos pre-procesados
+ica_df <- data.frame(ica_res$S, Clase = y)
+colnames(ica_df)[1:2] <- c("ICA1", "ICA2")
+
+p1 <- ggplot(ica_df, aes(x = ICA1, y = ICA2, color = Clase)) +
+  geom_point(alpha = 0.4, size = 0.8) +
+  scale_color_manual(values = c("0" = "#0066ff", "1" = "#28ad56"),
+                     labels = c("Pagado", "No Pagado")) +
+  labs(title = "Datos Pre-procesados para ICA1 e ICA2",
+       x = "ICA1", y = "ICA2") +
+  theme_minimal() +
+  theme(legend.position = "bottom",
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 11))
+
+# Separados por componente
+p2 <- ggplot(ica_df, aes(x = ICA1, fill = Clase)) +
+  geom_density(alpha = 0.6) +
+  scale_fill_manual(values = c("0" = "#0066ff", "1" = "#28ad56"),
+                    labels = c("Pagado", "No Pagado")) +
+  labs(title = "Datos Pre-procesados separados - ICA1",
+       x = "ICA1", y = "Densidad") +
+  theme_minimal() +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 10))
+
+p3 <- ggplot(ica_df, aes(x = ICA2, fill = Clase)) +
+  geom_density(alpha = 0.6) +
+  scale_fill_manual(values = c("0" = "#0066ff", "1" = "#28ad56"),
+                    labels = c("Pagado", "No Pagado")) +
+  labs(title = "Datos Pre-procesados separados - ICA2",
+       x = "ICA2", y = "Densidad") +
+  theme_minimal() +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 10))
+
+# Gráficos de tendencia
+ica_df$Index <- 1:nrow(ica_df)
+
+p4 <- ggplot(ica_df, aes(x = Index, y = ICA1)) +
+  geom_line(alpha = 0.3, color = "#0066ff") +
+  labs(title = "Gráfico de Tendencia - ICA1",
+       x = "Índice de Observación", y = "ICA1") +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5, size = 10))
+
+p5 <- ggplot(ica_df, aes(x = Index, y = ICA2)) +
+  geom_line(alpha = 0.3, color = "#28ad56") +
+  labs(title = "Gráfico de Tendencia - ICA2",
+       x = "Índice de Observación", y = "ICA2") +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5, size = 10))
+
+# Comparación PCA vs ICA
+df_comparacion <- data.frame(
+  PCA1 = pca_df$PC1,
+  PCA2 = pca_df$PC2,
+  ICA1 = ica_df$ICA1,
+  ICA2 = ica_df$ICA2,
+  Clase = y
+)
+
+p6 <- ggplot(df_comparacion, aes(x = PCA1, y = ICA1, color = Clase)) +
+  geom_point(alpha = 0.4, size = 0.8) +
+  scale_color_manual(values = c("0" = "#0066ff", "1" = "#28ad56"),
+                     labels = c("Pagado", "No Pagado")) +
+  labs(title = "Comparación: PCA1 vs ICA1",
+       x = "PCA1", y = "ICA1") +
+  theme_minimal() +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 10))
+
+p7 <- ggplot(df_comparacion, aes(x = PCA2, y = ICA2, color = Clase)) +
+  geom_point(alpha = 0.4, size = 0.8) +
+  scale_color_manual(values = c("0" = "#0066ff", "1" = "#28ad56"),
+                     labels = c("Pagado", "No Pagado")) +
+  labs(title = "Comparación: PCA2 vs ICA2",
+       x = "PCA2", y = "ICA2") +
+  theme_minimal() +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 10))
+
+grid.arrange(
+  p1,
+  arrangeGrob(p2, p3, ncol = 2),
+  arrangeGrob(p4, p5, ncol = 2),
+  arrangeGrob(p6, p7, ncol = 2),
+  ncol = 1,
+  heights = c(1.2, 0.8, 0.8, 0.8)
+)
+```
+
+### Método del Codo para Datos Reales
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5
+#| label: fig-metodo-codo-reales
+#| fig-cap: "Método del Codo para determinar k óptimo en datos crediticios"
+
+set.seed(123)
+wss <- numeric(10)
+
+for (k in 1:10) {
+  km_temp <- kmeans(X_scaled, centers = k, nstart = 25)
+  wss[k] <- km_temp$tot.withinss
+}
+
+df_codo_reales <- data.frame(k = 1:10, WSS = wss)
+
+ggplot(df_codo_reales, aes(x = k, y = WSS)) +
+  geom_line(color = "#0066ff", size = 1.5) +
+  geom_point(color = "#0066ff", size = 4) +
+  geom_point(data = df_codo_reales[2,], color = "#28ad56", size = 6) +
+  scale_x_continuous(breaks = 1:10) +
+  labs(title = "Método del Codo para Datos de LendingClub",
+       subtitle = "El punto verde indica k=2 (número de clases reales)",
+       x = "Número de Clusters (k)",
+       y = "Suma de Cuadrados Intra-cluster") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold", size = 13),
+        plot.subtitle = element_text(hjust = 0.5, size = 10))
+```
+
+### Aplicación de Métodos No Supervisados a Datos Reales
+
+Se decidió aplicar conjuntamente las técnicas de K-Medias con PCA e ICA como posible alternativa de clustering para observar qué tan relevantes son las componentes encontradas por PCA e ICA en el análisis de datos.
+
+```{r}
+#| cache: true
+#| warning: false
+
+set.seed(123)
+
+# K-Medias
+kmeans_res <- kmeans(X_scaled, centers = 2, nstart = 50)
+accuracy_kmeans <- calcular_accuracy(kmeans_res$cluster, y)
+variabilidad_kmeans <- (1 - kmeans_res$tot.withinss / kmeans_res$totss) * 100
+
+# PCA + K-Medias
+pca_scores <- pca_res$x[, 1:2]
+kmeans_pca <- kmeans(pca_scores, centers = 2, nstart = 50)
+accuracy_pca_kmeans <- calcular_accuracy(kmeans_pca$cluster, y)
+
+# ICA + K-Medias
+ica_kmeans <- kmeans(ica_res$S, centers = 2, nstart = 50)
+accuracy_ica_kmeans <- calcular_accuracy(ica_kmeans$cluster, y)
+
+# GMM
+gmm_res <- Mclust(X_scaled, G = 2, verbose = FALSE)
+if (!is.null(gmm_res$classification)) {
+  accuracy_gmm <- calcular_accuracy(gmm_res$classification, y)
+} else {
+  accuracy_gmm <- NA
+}
+```
+
+### Resultados con Datos Reales
+
+```{r}
+#| label: tbl-reales-unsup
+#| tbl-cap: "Desempeño de métodos no supervisados en datos crediticios"
+
+tabla_reales <- data.frame(
+  Método = c("K-Medias", "PCA + K-Medias", "ICA + K-Medias", "GMM"),
+  Accuracy = c(accuracy_kmeans, accuracy_pca_kmeans, accuracy_ica_kmeans, accuracy_gmm),
+  Variabilidad_Explicada = c(variabilidad_kmeans, NA, NA, NA)
+)
+
+tabla_reales <- tabla_reales[order(-tabla_reales$Accuracy), ]
+tabla_reales$Accuracy <- round(tabla_reales$Accuracy, 2)
+tabla_reales$Variabilidad_Explicada <- round(tabla_reales$Variabilidad_Explicada, 2)
+
+knitr::kable(tabla_reales, booktabs = TRUE, align = c("l", "r", "r"),
+             col.names = c("Método", "Accuracy (%)", "Var. Explicada (%)"))
+```
+
+### Matrices de Confusión
+
+```{r}
+#| label: tbl-confusion-kmeans
+#| tbl-cap: "Matriz de confusión para K-Medias en datos reales"
+
+# Ajustar etiquetas para mejor interpretación
+clusters_km <- kmeans_res$cluster
+# Determinar qué cluster corresponde a qué clase
+tabla_conf_raw <- table(clusters_km, y)
+if (tabla_conf_raw[1,1] + tabla_conf_raw[2,2] < tabla_conf_raw[1,2] + tabla_conf_raw[2,1]) {
+  clusters_km <- ifelse(clusters_km == 1, 2, 1)
+}
+
+conf_matrix_km <- table(
+  Cluster = factor(clusters_km, levels = c(1, 2), labels = c("Cluster 1", "Cluster 2")),
+  Real = factor(y, levels = c(0, 1), labels = c("Pagado", "No Pagado"))
+)
+
+knitr::kable(conf_matrix_km, booktabs = TRUE)
+```
+
+```{r}
+#| label: tbl-confusion-gmm
+#| tbl-cap: "Matriz de confusión para GMM en datos reales"
+
+if (!is.null(gmm_res$classification)) {
+  clusters_gmm <- gmm_res$classification
+  # Ajustar etiquetas
+  tabla_conf_raw_gmm <- table(clusters_gmm, y)
+  if (tabla_conf_raw_gmm[1,1] + tabla_conf_raw_gmm[2,2] < tabla_conf_raw_gmm[1,2] + tabla_conf_raw_gmm[2,1]) {
+    clusters_gmm <- ifelse(clusters_gmm == 1, 2, 1)
+  }
+  
+  conf_matrix_gmm <- table(
+    Cluster = factor(clusters_gmm, levels = c(1, 2), labels = c("Cluster 1", "Cluster 2")),
+    Real = factor(y, levels = c(0, 1), labels = c("Pagado", "No Pagado"))
+  )
+  
+  knitr::kable(conf_matrix_gmm, booktabs = TRUE)
+}
+```
+
+### Análisis de Densidad para Mezcla de Gaussianas
+
+```{r}
+#| fig-width: 14
+#| fig-height: 10
+#| label: fig-gmm-densidad-reales
+#| fig-cap: "Análisis de densidad para Mezcla de Gaussianas (variables más representativas)"
+
+# Seleccionar las 2 variables con mayor contribución al PC1
+contrib_pc1 <- abs(pca_res$rotation[, 1])
+top_vars <- names(sort(contrib_pc1, decreasing = TRUE)[1:2])
+
+X_gmm <- X_scaled[, top_vars]
+df_gmm_viz <- data.frame(X_gmm, Clase = y)
+colnames(df_gmm_viz)[1:2] <- c("Var1", "Var2")
+
+# Histogramas
+p1 <- ggplot(df_gmm_viz, aes(x = Var1)) +
+  geom_histogram(bins = 40, fill = "#0066ff", alpha = 0.7, color = "white") +
+  labs(title = paste("Histograma -", top_vars[1]),
+       x = top_vars[1], y = "Frecuencia") +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5, size = 11))
+
+p2 <- ggplot(df_gmm_viz, aes(x = Var2)) +
+  geom_histogram(bins = 40, fill = "#28ad56", alpha = 0.7, color = "white") +
+  labs(title = paste("Histograma -", top_vars[2]),
+       x = top_vars[2], y = "Frecuencia") +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5, size = 11))
+
+# Gráfico de densidad 2D (contornos)
+p3 <- ggplot(df_gmm_viz, aes(x = Var1, y = Var2)) +
+  geom_density_2d(color = "#0066ff", size = 1) +
+  geom_point(alpha = 0.2, size = 0.5, color = "gray30") +
+  labs(title = paste("Gráfico de Densidad para", top_vars[1], "y", top_vars[2]),
+       x = top_vars[1], y = top_vars[2]) +
+  theme_minimal() +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5, size = 11))
+
+# Dispersión coloreada por cluster GMM
+if (!is.null(gmm_res$classification)) {
+  df_gmm_clusters <- df_gmm_viz
+  df_gmm_clusters$Cluster <- factor(gmm_res$classification)
+  
+  p4 <- ggplot(df_gmm_clusters, aes(x = Var1, y = Var2, color = Cluster)) +
+    geom_point(alpha = 0.5, size = 1) +
+    scale_color_manual(values = c("1" = "#0066ff", "2" = "#28ad56")) +
+    labs(title = "Dispersión por Cluster (GMM)",
+         x = top_vars[1], y = top_vars[2]) +
+    theme_minimal() +
+    theme(plot.title = element_text(face = "bold", hjust = 0.5, size = 11),
+          legend.position = "bottom")
+} else {
+  p4 <- ggplot() + theme_void()
+}
+
+grid.arrange(
+  arrangeGrob(p1, p2, ncol = 2),
+  p3,
+  p4,
+  ncol = 1,
+  heights = c(1, 1.2, 1.2)
+)
+```
+
+### Visualización de Clusters en Espacio PCA
+
+```{r}
+#| fig-width: 14
+#| fig-height: 10
+#| label: fig-clusters-reales
+#| fig-cap: "Visualización de clusters descubiertos vs. clases verdaderas (proyección PCA)"
+
+# Proyección PCA para visualización
+pca_coords <- pca_res$x[, 1:2]
+
+# K-Medias
+df_km <- data.frame(pca_coords, 
+                    Cluster = factor(kmeans_res$cluster),
+                    Verdad = y)
+
+p1 <- ggplot(df_km, aes(x = PC1, y = PC2, color = Cluster)) +
+  geom_point(alpha = 0.5, size = 1) +
+  scale_color_manual(values = c("1" = "#0066ff", "2" = "#28ad56"),
+                     labels = c("Cluster 1", "Cluster 2")) +
+  labs(title = paste0("K-Medias (Accuracy = ", round(accuracy_kmeans, 2), "%)"),
+       x = "PC1", y = "PC2") +
+  theme_minimal() +
+  theme(legend.position = "bottom",
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 11))
+
+p2 <- ggplot(df_km, aes(x = PC1, y = PC2, color = Verdad)) +
+  geom_point(alpha = 0.5, size = 1) +
+  scale_color_manual(values = c("0" = "#0066ff", "1" = "#28ad56"),
+                     labels = c("Pagado", "No Pagado")) +
+  labs(title = "Clases Verdaderas",
+       x = "PC1", y = "PC2") +
+  theme_minimal() +
+  theme(legend.position = "bottom",
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 11))
+
+# GMM
+if (!is.null(gmm_res$classification)) {
+  df_gmm <- data.frame(pca_coords, 
+                       Cluster = factor(gmm_res$classification),
+                       Verdad = y)
+  
+  p3 <- ggplot(df_gmm, aes(x = PC1, y = PC2, color = Cluster)) +
+    geom_point(alpha = 0.5, size = 1) +
+    scale_color_manual(values = c("1" = "#0066ff", "2" = "#28ad56"),
+                       labels = c("Cluster 1", "Cluster 2")) +
+    labs(title = paste0("GMM (Accuracy = ", round(accuracy_gmm, 2), "%)"),
+         x = "PC1", y = "PC2") +
+    theme_minimal() +
+    theme(legend.position = "bottom",
+          plot.title = element_text(face = "bold", hjust = 0.5, size = 11))
+} else {
+  p3 <- ggplot() + theme_void()
+}
+
+# PCA + K-Medias
+df_pca_km <- data.frame(pca_coords,
+                        Cluster = factor(kmeans_pca$cluster),
+                        Verdad = y)
+
+p4 <- ggplot(df_pca_km, aes(x = PC1, y = PC2, color = Cluster)) +
+  geom_point(alpha = 0.5, size = 1) +
+  scale_color_manual(values = c("1" = "#0066ff", "2" = "#28ad56"),
+                     labels = c("Cluster 1", "Cluster 2")) +
+  labs(title = paste0("PCA + K-Medias (Accuracy = ", round(accuracy_pca_kmeans, 2), "%)"),
+       x = "PC1", y = "PC2") +
+  theme_minimal() +
+  theme(legend.position = "bottom",
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 11))
+
+# ICA + K-Medias
+df_ica_km <- data.frame(pca_coords,
+                        Cluster = factor(ica_kmeans$cluster),
+                        Verdad = y)
+
+p5 <- ggplot(df_ica_km, aes(x = PC1, y = PC2, color = Cluster)) +
+  geom_point(alpha = 0.5, size = 1) +
+  scale_color_manual(values = c("1" = "#0066ff", "2" = "#28ad56"),
+                     labels = c("Cluster 1", "Cluster 2")) +
+  labs(title = paste0("ICA + K-Medias (Accuracy = ", round(accuracy_ica_kmeans, 2), "%)"),
+       x = "PC1", y = "PC2") +
+  theme_minimal() +
+  theme(legend.position = "bottom",
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 11))
+
+grid.arrange(
+  p2, p1,
+  p3, p4,
+  p5, ggplot() + theme_void(),
+  ncol = 2
+)
+```
+
+### Comparación de Desempeño por Método
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6
+#| label: fig-barras-reales
+#| fig-cap: "Comparación del porcentaje de acierto por método en datos reales"
+
+df_barras_reales <- data.frame(
+  Método = c("K-Medias", "PCA + K-Medias", "ICA + K-Medias", "GMM"),
+  Accuracy = c(accuracy_kmeans, accuracy_pca_kmeans, accuracy_ica_kmeans, accuracy_gmm)
+)
+
+df_barras_reales$Método <- factor(df_barras_reales$Método,
+                                   levels = df_barras_reales$Método[order(-df_barras_reales$Accuracy)])
+
+ggplot(df_barras_reales, aes(x = Método, y = Accuracy, fill = Método)) +
+  geom_col(alpha = 0.8, width = 0.7) +
+  geom_text(aes(label = paste0(round(Accuracy, 2), "%")), 
+            vjust = -0.5, fontface = "bold", size = 5) +
+  scale_fill_manual(
+    values = c(
+      "K-Medias" = "#0066ff",
+      "PCA + K-Medias" = "#3498db",
+      "ICA + K-Medias" = "#9b59b6",
+      "GMM" = "#28ad56"
+    )
+  ) +
+  labs(title = "Desempeño de Métodos No Supervisados en Datos Crediticios",
+       subtitle = "Porcentaje de acierto comparando clusters con clases verdaderas",
+       x = "",
+       y = "Porcentaje de Acierto (%)") +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 13, hjust = 0.5),
+    plot.subtitle = element_text(size = 10, hjust = 0.5),
+    legend.position = "none",
+    axis.text.x = element_text(angle = 45, hjust = 1, size = 11, face = "bold"),
+    panel.grid.major.x = element_blank()
+  ) +
+  scale_y_continuous(limits = c(0, 105), breaks = seq(0, 100, 20))
+```
+
+# Conclusiones
+
+## Datos Sintéticos
+
+Los resultados en datos sintéticos revelan patrones claros sobre las capacidades y limitaciones de cada método:
+
+### Configuraciones Simples en Círculos y Lunas
+
+En estas configuraciones, donde los grupos tienen separación convexa:
+
+- **K-Medias** logra porcentajes de acierto cercanas al 60% en Círculos y al 90% en Lunas, demostrando su efectividad para clusters con forma aproximadamente esférica.
+- **GMM** alcanza un desempeño considerablemente superior a K-Medias, beneficiándose de su capacidad para modelar distribuciones con diferentes covarianzas.
+
+### Configuraciones en Cuadrículas y Espirales
+
+Estas configuraciones exponen las limitaciones fundamentales de los métodos evaluados:
+
+Ambos métodos fallan (acierto promedio cercano al 50%), pero en K-Medias puede notarse una tendencia a separar las clases de una forma lineal, mientras que GMM se adapta algo mejor a las configuraciones esctructurales de los datos.
+
+En particular, las espirales entrelazadas representan el caso más desafiante. La naturaleza altamente no-lineal de las espirales requeriría transformaciones no-lineales del espacio de características o métodos alternativos.
+
+## Datos Reales (LendingClub)
+
+### Desempeño General
+
+Los resultados en datos crediticios contrastan marcadamente con el análisis supervisado previo:
+
+- **Mejor método no supervisado**: acierto promedio de aprox. 76%
+- **Análisis supervisado previo**: acierto promedio de aprox. 84%
+
+Notamos que aunque el acierto promedio es menor en el caso no supervisado, éste es distinto a la distribución de las clases, por lo que refleja un cierto aprendizaje a partir de los datos, cuestión que no se puede garantizar del caso supervisado.
+
+En general, el desbalance de la distribución de las clases es un problema a considerar cuando se trate de implementar cualquier modelo estadístico de clasificación.
+
+### Análisis de Componentes Principales
+
+El PCA revela información estructural importante:
+
+1. **Varianza explicada**: Las primeras 2-3 componentes capturan alrededor del 60% de la varianza total, indicando redundancia significativa entre variables.
+
+2. **Contribución de variables**:
+
+Se encontró que `fico` (puntaje crediticio) y `revol.util` tienen la mayor contribución al PC1
+mientras que `installment` (monto de la cuota mensual) y `log.annual.inc` (logaritmo del ingreso anual) contribuyen significativamente al PC2
+
+Esto y el diagrama de correlación en la Figura 10 validan la exclusión de `int.rate` en el análisis supervisado por su colinealidad con `fico` y por otro lado, muestran claramente que debió excluirse también la variable `installment`, pues está considerablemente correlacionada con el ingreso mensual, que era lo que se había encontrado en el análisis del caso supervisado.
+
+1. **Separabilidad**: No existe separación visual clara entre clases pagado/no-pagado en el espacio de componentes principales, explicando el bajo desempeño de métodos de clustering.
+
+### Análisis de Componentes Independientes
+
+El ICA muestra:
+
+- Los componentes independientes no mejoran la separabilidad de clases comparado con PCA
+- La comparación visual PCA vs ICA revela que ambos capturan estructuras similares
+- **ICA + K-Medias** no ofrece ventaja sobre **PCA + K-Medias** para este problema específico
+
+### Matrices de Confusión
+
+Las matrices de confusión revelan que las componentes principales sí pueden mejorar la separabilidad junto con el modelo GMM, caso contrario al de K-Medias que al igual que en el caso de datos sintéticos, este suele generar divisiones lineales en los datos.
+
+### Método del Codo
+
+El análisis del método del codo sugiere que k=2 no es el número óptimo de clusters desde una perspectiva puramente no supervisada. La curva no muestra un "codo" pronunciado en k=2, sugiriendo que los datos no se agrupan naturalmente en dos categorías distintas, sin embargo, por la naturaleza del problema abordado, el análisis se realizó para dos clusters.
+
+### Interpretación Financiera
+
+Los resultados indican que:
+
+1. **El incumplimiento crediticio no es un fenómeno geométrico simple**: Las variables crediticias no separan naturalmente a pagadores vs. no-pagadores en el espacio de características.
+
+2. **La clase minoritaria es difusa**: Los clientes que incumplen no forman un cluster compacto, sino que están distribuidos a lo largo del espacio, probablemente representando diversos perfiles de riesgo. Sin embargo, esto puede deberse al desbalance en esta base de datos.
+
+3. **Las variables seleccionadas son necesarias pero no suficientes**: Aunque las variables capturan información relevante, no definen regiones geométricas claras de incumplimiento.
+
+## Comparación: Supervisado vs No Supervisado
+
+```{r}
+#| label: tbl-comparacion-paradigmas
+#| tbl-cap: "Comparación entre enfoques supervisados y no supervisados"
+
+comparacion <- data.frame(
+  Aspecto = c(
+    "Mejor desempeño (datos reales)",
+    "Requiere etiquetas",
+    "Interpreta estructura natural",
+    "Capacidad predictiva",
+    "Aplicabilidad sin etiquetas",
+    "Costo computacional"
+  ),
+  Supervisado = c(
+    "~84% (varios modelos)",
+    "Sí (durante entrenamiento)",
+    "No",
+    "Alta para este problema",
+    "No aplicable",
+    "Medio-Alto"
+  ),
+  No_Supervisado = c(
+    "~84% (aparente)",
+    "No",
+    "Sí",
+    "Baja (clusters ≠ clases)",
+    "Sí",
+    "Bajo-Medio"
+  )
+)
+
+knitr::kable(comparacion, 
+             col.names = c("Aspecto", "Supervisado", "No Supervisado"),
+             booktabs = TRUE)
+```
+
+## Limitaciones del Estudio
+
+1. **Número fijo de clusters**: Se asumió k=2 para este caso de uso concreto en la detección de incumplimiento de pagos de créditos fijos. Un análisis exploratorio del número óptimo de clusters podría revelar estructuras más complejas (ej: múltiples perfiles de riesgo o de cliente).
+
+2. **Variables seleccionadas para clasificación supervisada**: Las variables predictoras fueron elegidas para el problema supervisado, quizás tomando todas las variables disponibles en la base de datos puedan encontrarse otros patrones intrínsecos en los datos.
+
+3. **Supuestos geométricos**: Todos los métodos evaluados asumen alguna forma de separabilidad convexa o gaussiana. Métodos alternativos podrían capturar estructuras diferentes.
+
+4. **Datos desbalanceados**: La proporción 84%-16% dificulta la evaluación objetiva de métodos supervisados y no supervisados.
+
+# Referencias
+
+- Hastie, T., Tibshirani, R., & Friedman, J. (2009). *The Elements of Statistical Learning*. Springer.
+- Bishop, C. M. (2006). *Pattern Recognition and Machine Learning*. Springer.
+- Jolliffe, I. T. (2002). *Principal Component Analysis*. Springer.
+- Duda, R. O., Hart, P. E., & Stork, D. G. (2001). *Pattern Classification*. John Wiley & Sons.
+- Hastie, T., Tibshirani, R., James, G & Witten, D. (2013). *An Introduction to Statistical Learning*. Springer.
